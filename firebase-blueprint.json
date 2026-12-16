@@ -1,0 +1,388 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile with active DigSafe demo role and organisation context.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the signed-in user" },
+        "displayName": { "type": "string", "description": "User display name" },
+        "activeRole": {
+          "type": "string",
+          "enum": ["SUPER_ADMIN", "MUNICIPAL_AUTHORITY", "UTILITY_COMPANY", "CONTRACTOR", "TRAFFIC_AUTHORITY", "AUDITOR", "CITIZEN"]
+        },
+        "organisation": { "type": "string", "description": "Active agency or organisation name" },
+        "demoSeeded": { "type": "boolean", "description": "Whether Mumbai simulated demo data has been seeded" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "displayName", "activeRole", "organisation", "demoSeeded", "createdAt", "updatedAt"]
+    },
+    "RoadSegment": {
+      "title": "RoadSegment",
+      "description": "Municipal road corridor with coordinates, utility records, excavation history, and REI metrics.",
+      "type": "object",
+      "properties": {
+        "roadCode": { "type": "string", "description": "Unique road code such as ROAD-MH-001" },
+        "name": { "type": "string" },
+        "city": { "type": "string" },
+        "ward": { "type": "string" },
+        "category": { "type": "string", "enum": ["ARTERIAL", "SUB_ARTERIAL", "COLLECTOR", "LOCAL"] },
+        "lengthKm": { "type": "number" },
+        "startX": { "type": "number" },
+        "startY": { "type": "number" },
+        "endX": { "type": "number" },
+        "endY": { "type": "number" },
+        "startCoord": { "type": "string" },
+        "endCoord": { "type": "string" },
+        "condition": { "type": "string", "enum": ["GOOD", "FAIR", "UNDER_EXCAVATION", "RESTORATION_PENDING", "CRITICAL"] },
+        "status": { "type": "string", "enum": ["OPEN", "ACTIVE_EXCAVATION", "PLANNED_EXCAVATION", "PARTIAL_CLOSURE", "CLOSED", "RESTORED"] },
+        "excavationCount": { "type": "integer" },
+        "lastRestoredDate": { "type": "string" },
+        "utilities": { "type": "array", "description": "Bounded list of underground utility categories present" },
+        "demoRecord": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["roadCode", "name", "city", "ward", "category", "lengthKm", "startX", "startY", "endX", "endY", "startCoord", "endCoord", "condition", "status", "excavationCount", "lastRestoredDate", "utilities", "demoRecord", "createdAt", "updatedAt"]
+    },
+    "WorkProposal": {
+      "title": "WorkProposal",
+      "description": "Utility excavation proposal submitted for spatial and temporal conflict detection.",
+      "type": "object",
+      "properties": {
+        "proposalCode": { "type": "string" },
+        "projectName": { "type": "string" },
+        "description": { "type": "string" },
+        "utilityCategory": { "type": "string", "enum": ["WATER", "ELECTRICITY", "TELECOM", "GAS", "SEWERAGE"] },
+        "agencyName": { "type": "string" },
+        "roadId": { "type": "string" },
+        "roadName": { "type": "string" },
+        "ward": { "type": "string" },
+        "startDate": { "type": "string" },
+        "endDate": { "type": "string" },
+        "durationDays": { "type": "integer" },
+        "lengthM": { "type": "number" },
+        "widthM": { "type": "number" },
+        "depthM": { "type": "number" },
+        "contractorId": { "type": "string" },
+        "contractorName": { "type": "string" },
+        "estimatedCostInr": { "type": "number" },
+        "status": { "type": "string", "enum": ["SUBMITTED", "CONFLICT_DETECTED", "IN_COORDINATION", "APPROVED", "IN_EXECUTION", "RESTORATION", "COMPLETED", "REJECTED"] },
+        "executionStage": { "type": "integer" },
+        "reportedProgressPct": { "type": "integer" },
+        "verifiedProgressPct": { "type": "integer" },
+        "jointPlanId": { "type": "string" },
+        "technicalSpecs": { "type": "string" },
+        "demoRecord": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["proposalCode", "projectName", "description", "utilityCategory", "agencyName", "roadId", "roadName", "ward", "startDate", "endDate", "durationDays", "lengthM", "widthM", "depthM", "contractorId", "contractorName", "estimatedCostInr", "status", "executionStage", "reportedProgressPct", "verifiedProgressPct", "technicalSpecs", "demoRecord", "createdAt", "updatedAt"]
+    },
+    "JointWorkPlan": {
+      "title": "JointWorkPlan",
+      "description": "Coordinated multi-agency excavation schedule preventing repeated digging.",
+      "type": "object",
+      "properties": {
+        "planCode": { "type": "string" },
+        "title": { "type": "string" },
+        "roadId": { "type": "string" },
+        "roadName": { "type": "string" },
+        "proposalIds": { "type": "array" },
+        "agencies": { "type": "array" },
+        "independentDays": { "type": "integer" },
+        "coordinatedDays": { "type": "integer" },
+        "daysSaved": { "type": "integer" },
+        "scheduleSummary": { "type": "string" },
+        "safetyNotes": { "type": "string" },
+        "meetingAgenda": { "type": "string" },
+        "status": { "type": "string", "enum": ["DRAFT", "UNDER_REVIEW", "APPROVED", "ACTIVE", "COMPLETED"] },
+        "approvedBy": { "type": "string" },
+        "demoRecord": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["planCode", "title", "roadId", "roadName", "proposalIds", "agencies", "independentDays", "coordinatedDays", "daysSaved", "scheduleSummary", "safetyNotes", "meetingAgenda", "status", "demoRecord", "createdAt", "updatedAt"]
+    },
+    "ContractRecord": {
+      "title": "ContractRecord",
+      "description": "Sanctioned municipal/utility contract with financial tracking and milestones.",
+      "type": "object",
+      "properties": {
+        "contractCode": { "type": "string" },
+        "projectId": { "type": "string" },
+        "projectName": { "type": "string" },
+        "roadId": { "type": "string" },
+        "contractorId": { "type": "string" },
+        "contractorName": { "type": "string" },
+        "awardingOrg": { "type": "string" },
+        "tenderRef": { "type": "string" },
+        "originalAmountInr": { "type": "number" },
+        "revisedAmountInr": { "type": "number" },
+        "billedAmountInr": { "type": "number" },
+        "approvedAmountInr": { "type": "number" },
+        "paidAmountInr": { "type": "number" },
+        "retentionAmountInr": { "type": "number" },
+        "startDate": { "type": "string" },
+        "endDate": { "type": "string" },
+        "scopeSummary": { "type": "string" },
+        "amendmentCount": { "type": "integer" },
+        "milestoneCompletionPct": { "type": "integer" },
+        "status": { "type": "string", "enum": ["ACTIVE", "UNDER_REVIEW", "AMENDED", "COMPLETED", "SUSPENDED"] },
+        "demoRecord": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["contractCode", "projectId", "projectName", "roadId", "contractorId", "contractorName", "awardingOrg", "tenderRef", "originalAmountInr", "revisedAmountInr", "billedAmountInr", "approvedAmountInr", "paidAmountInr", "retentionAmountInr", "startDate", "endDate", "scopeSummary", "amendmentCount", "milestoneCompletionPct", "status", "demoRecord", "createdAt", "updatedAt"]
+    },
+    "ContractAmendment": {
+      "title": "ContractAmendment",
+      "description": "Immutable versioned amendment record preserving contract revision history.",
+      "type": "object",
+      "properties": {
+        "contractId": { "type": "string" },
+        "contractCode": { "type": "string" },
+        "versionNumber": { "type": "integer" },
+        "previousAmountInr": { "type": "number" },
+        "revisedAmountInr": { "type": "number" },
+        "reason": { "type": "string" },
+        "approvalAuthority": { "type": "string" },
+        "approvalDate": { "type": "string" },
+        "demoRecord": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["contractId", "contractCode", "versionNumber", "previousAmountInr", "revisedAmountInr", "reason", "approvalAuthority", "approvalDate", "demoRecord", "createdAt"]
+    },
+    "ContractorProfile": {
+      "title": "ContractorProfile",
+      "description": "Verified contractor registry entry with historical performance metrics.",
+      "type": "object",
+      "properties": {
+        "companyName": { "type": "string" },
+        "registrationNumber": { "type": "string" },
+        "gstin": { "type": "string" },
+        "contactPerson": { "type": "string" },
+        "categories": { "type": "array" },
+        "activeContracts": { "type": "integer" },
+        "completedProjects": { "type": "integer" },
+        "onTimeRatePct": { "type": "integer" },
+        "avgDelayDays": { "type": "number" },
+        "restorationAcceptancePct": { "type": "integer" },
+        "inspectionFailures": { "type": "integer" },
+        "reworkCount": { "type": "integer" },
+        "documentationScorePct": { "type": "integer" },
+        "verificationStatus": { "type": "string", "enum": ["VERIFIED", "PROVISIONAL", "UNDER_REVIEW"] },
+        "demoRecord": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["companyName", "registrationNumber", "gstin", "contactPerson", "categories", "activeContracts", "completedProjects", "onTimeRatePct", "avgDelayDays", "restorationAcceptancePct", "inspectionFailures", "reworkCount", "documentationScorePct", "verificationStatus", "demoRecord", "createdAt", "updatedAt"]
+    },
+    "WorkProgressReport": {
+      "title": "WorkProgressReport",
+      "description": "Daily contractor site progress log with measurements and evidence tags.",
+      "type": "object",
+      "properties": {
+        "proposalId": { "type": "string" },
+        "projectName": { "type": "string" },
+        "roadId": { "type": "string" },
+        "contractorName": { "type": "string" },
+        "stageIndex": { "type": "integer" },
+        "stageLabel": { "type": "string" },
+        "reportedPct": { "type": "integer" },
+        "verifiedPct": { "type": "integer" },
+        "workSummary": { "type": "string" },
+        "quantityCompleted": { "type": "string" },
+        "labourEquipment": { "type": "string" },
+        "issuesEncountered": { "type": "string" },
+        "gpsTag": { "type": "string" },
+        "reportDate": { "type": "string" },
+        "evidenceTag": { "type": "string" },
+        "demoRecord": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["proposalId", "projectName", "roadId", "contractorName", "stageIndex", "stageLabel", "reportedPct", "verifiedPct", "workSummary", "quantityCompleted", "labourEquipment", "issuesEncountered", "gpsTag", "reportDate", "evidenceTag", "demoRecord", "createdAt"]
+    },
+    "RestorationInspection": {
+      "title": "RestorationInspection",
+      "description": "Site quality control inspection and 7-point road restoration checklist.",
+      "type": "object",
+      "properties": {
+        "inspectionCode": { "type": "string" },
+        "proposalId": { "type": "string" },
+        "projectName": { "type": "string" },
+        "roadId": { "type": "string" },
+        "roadName": { "type": "string" },
+        "contractorName": { "type": "string" },
+        "inspectorName": { "type": "string" },
+        "checklistCompleted": { "type": "integer" },
+        "checklistTotal": { "type": "integer" },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED", "REWORK_REQUIRED"] },
+        "defectsNotes": { "type": "string" },
+        "inspectionDate": { "type": "string" },
+        "aiObservationSummary": { "type": "string" },
+        "demoRecord": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["inspectionCode", "proposalId", "projectName", "roadId", "roadName", "contractorName", "inspectorName", "checklistCompleted", "checklistTotal", "status", "defectsNotes", "inspectionDate", "demoRecord", "createdAt", "updatedAt"]
+    },
+    "FinancialAlert": {
+      "title": "FinancialAlert",
+      "description": "Rules-based financial or progress discrepancy requiring authorised human review.",
+      "type": "object",
+      "properties": {
+        "alertCode": { "type": "string" },
+        "contractId": { "type": "string" },
+        "contractCode": { "type": "string" },
+        "roadId": { "type": "string" },
+        "contractorName": { "type": "string" },
+        "anomalyType": { "type": "string" },
+        "flaggedMetric": { "type": "string" },
+        "reason": { "type": "string" },
+        "evidenceSummary": { "type": "string" },
+        "severity": { "type": "string", "enum": ["HIGH", "MEDIUM", "LOW"] },
+        "reviewStatus": { "type": "string", "enum": ["OPEN", "UNDER_INVESTIGATION", "CLARIFICATION_REQUESTED", "ESCALATED", "RESOLVED"] },
+        "auditorNotes": { "type": "string" },
+        "demoRecord": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["alertCode", "contractId", "contractCode", "roadId", "contractorName", "anomalyType", "flaggedMetric", "reason", "evidenceSummary", "severity", "reviewStatus", "auditorNotes", "demoRecord", "createdAt", "updatedAt"]
+    },
+    "CitizenReport": {
+      "title": "CitizenReport",
+      "description": "Publicly submitted roadwork issue awaiting municipal moderation and verification.",
+      "type": "object",
+      "properties": {
+        "reportCode": { "type": "string" },
+        "roadId": { "type": "string" },
+        "roadName": { "type": "string" },
+        "ward": { "type": "string" },
+        "category": { "type": "string", "enum": ["ROAD_DAMAGED", "TIMELINE_EXCEEDED", "MISSING_BARRICADES", "ABANDONED_EXCAVATION", "POOR_RESTORATION"] },
+        "description": { "type": "string" },
+        "reporterName": { "type": "string" },
+        "status": { "type": "string", "enum": ["SUBMITTED", "VERIFIED", "IN_PROGRESS", "RESOLVED", "DISMISSED"] },
+        "authorityResponse": { "type": "string" },
+        "submittedDate": { "type": "string" },
+        "demoRecord": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reportCode", "roadId", "roadName", "ward", "category", "description", "reporterName", "status", "authorityResponse", "submittedDate", "demoRecord", "createdAt", "updatedAt"]
+    },
+    "TrafficAdvisory": {
+      "title": "TrafficAdvisory",
+      "description": "Approved public traffic disruption and diversion notice.",
+      "type": "object",
+      "properties": {
+        "advisoryCode": { "type": "string" },
+        "roadId": { "type": "string" },
+        "roadName": { "type": "string" },
+        "ward": { "type": "string" },
+        "durationText": { "type": "string" },
+        "laneClosure": { "type": "string" },
+        "trafficImpact": { "type": "string", "enum": ["HIGH", "MODERATE", "LOW"] },
+        "alternativeRoute": { "type": "string" },
+        "responsibleAgency": { "type": "string" },
+        "status": { "type": "string", "enum": ["DRAFT", "PUBLISHED", "CLOSED"] },
+        "publishedDate": { "type": "string" },
+        "demoRecord": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["advisoryCode", "roadId", "roadName", "ward", "durationText", "laneClosure", "trafficImpact", "alternativeRoute", "responsibleAgency", "status", "publishedDate", "demoRecord", "createdAt", "updatedAt"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "Operational alert triggered by conflicts, approvals, anomalies, or inspections.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "category": { "type": "string", "enum": ["CONFLICT", "APPROVAL", "ANOMALY", "RESTORATION", "TRAFFIC", "PROGRESS"] },
+        "entityRef": { "type": "string" },
+        "read": { "type": "boolean" },
+        "timestampLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "message", "category", "entityRef", "read", "timestampLabel", "createdAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable governance audit log recording every critical platform action.",
+      "type": "object",
+      "properties": {
+        "actorRole": { "type": "string" },
+        "organisation": { "type": "string" },
+        "action": { "type": "string" },
+        "entityRef": { "type": "string" },
+        "previousValue": { "type": "string" },
+        "newValue": { "type": "string" },
+        "reason": { "type": "string" },
+        "timestampLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorRole", "organisation", "action", "entityRef", "previousValue", "newValue", "reason", "timestampLabel", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User workspace profile and active role settings."
+    },
+    "/users/{userId}/roads/{roadId}": {
+      "schema": { "$ref": "#/entities/RoadSegment" },
+      "description": "Municipal road network segments and utility layers."
+    },
+    "/users/{userId}/proposals/{proposalId}": {
+      "schema": { "$ref": "#/entities/WorkProposal" },
+      "description": "Submitted utility excavation work proposals."
+    },
+    "/users/{userId}/jointPlans/{planId}": {
+      "schema": { "$ref": "#/entities/JointWorkPlan" },
+      "description": "Coordinated multi-agency joint excavation plans."
+    },
+    "/users/{userId}/contracts/{contractId}": {
+      "schema": { "$ref": "#/entities/ContractRecord" },
+      "description": "Registered municipal and utility contracts."
+    },
+    "/users/{userId}/amendments/{amendmentId}": {
+      "schema": { "$ref": "#/entities/ContractAmendment" },
+      "description": "Immutable contract amendment version history."
+    },
+    "/users/{userId}/contractors/{contractorId}": {
+      "schema": { "$ref": "#/entities/ContractorProfile" },
+      "description": "Verified contractor profiles and performance metrics."
+    },
+    "/users/{userId}/progressReports/{reportId}": {
+      "schema": { "$ref": "#/entities/WorkProgressReport" },
+      "description": "Daily contractor site progress logs."
+    },
+    "/users/{userId}/inspections/{inspectionId}": {
+      "schema": { "$ref": "#/entities/RestorationInspection" },
+      "description": "Road restoration quality control inspections."
+    },
+    "/users/{userId}/financialAlerts/{alertId}": {
+      "schema": { "$ref": "#/entities/FinancialAlert" },
+      "description": "Rules-based financial and progress anomaly alerts."
+    },
+    "/users/{userId}/citizenReports/{reportId}": {
+      "schema": { "$ref": "#/entities/CitizenReport" },
+      "description": "Citizen roadwork issue reports and moderation status."
+    },
+    "/users/{userId}/trafficAdvisories/{advisoryId}": {
+      "schema": { "$ref": "#/entities/TrafficAdvisory" },
+      "description": "Approved public traffic advisories and diversion routes."
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/AppNotification" },
+      "description": "Operational notifications for the workspace."
+    },
+    "/users/{userId}/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable governance audit trail."
+    }
+  }
+}

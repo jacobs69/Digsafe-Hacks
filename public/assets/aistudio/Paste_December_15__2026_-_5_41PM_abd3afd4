@@ -1,0 +1,1298 @@
+# DIGSAFE — Master Product Development Prompt for Google AI Studio
+
+## ROLE & DEVELOPMENT EXPECTATIONS
+
+Act as a senior software architect, GovTech product designer, GIS engineer, full-stack developer, AI engineer and enterprise SaaS product strategist.
+
+Build a complete, professional, full-stack web application named **DIGSAFE**.
+
+Do not create a generic admin dashboard or a static UI prototype. Build a functional, multi-role infrastructure coordination and accountability platform with working navigation, persistent data, realistic workflows, interactive maps, forms, tables, filters, analytics and AI-assisted features.
+
+Think like a team developing an enterprise-grade government technology product.
+
+The application must be visually impressive enough for a national-level hackathon demonstration while maintaining a realistic, extensible software architecture.
+
+---
+
+# 1. PRODUCT OVERVIEW
+
+**Product:** DIGSAFE
+
+**Full name:** Unified Roadwork Planning, Infrastructure Coordination & Contractor Accountability Platform.
+
+**Tagline:** One Road. One Plan. One Excavation.
+
+### Mission
+
+Prevent avoidable repeated road excavation in Indian cities by bringing municipal corporations, electricity companies, water departments, gas utilities, telecom providers, road contractors and traffic authorities onto one coordinated platform.
+
+DIGSAFE should enable organisations to:
+
+1. Submit upcoming infrastructure work plans.
+2. Identify overlapping excavation projects.
+3. Coordinate compatible work schedules.
+4. Maintain a shared underground utility map.
+5. Monitor government contracts and budgets.
+6. Track contractor performance and work progress.
+7. Verify road restoration.
+8. Inform citizens about planned roadwork and traffic disruptions.
+9. Maintain a permanent digital history of every road segment.
+
+### Core value proposition
+
+DIGSAFE is not simply an excavation permission application.
+
+It is a complete infrastructure lifecycle management platform connecting:
+
+**Planning → Coordination → Approval → Contract Management → Execution → Inspection → Restoration → Public Transparency.**
+
+---
+
+# 2. TECHNOLOGY STACK
+
+Build the application using technologies supported by Google AI Studio.
+
+### Frontend
+- Next.js
+- React
+- TypeScript
+- Tailwind CSS
+- shadcn/ui
+- Lucide React icons
+- Framer Motion for subtle animations
+
+### Backend
+- Node.js server-side runtime
+- TypeScript
+- REST API architecture
+- Server-side Gemini API integration
+
+### Database
+- Firebase Firestore for persistent application data
+- Firebase Authentication for identity and login
+- Firebase Storage or Cloud Storage for documents and evidence photographs
+
+### Mapping and geospatial
+- MapLibre GL JS
+- OpenStreetMap-compatible map tiles
+- GeoJSON
+- Turf.js for geospatial calculations
+- Design the data layer to support future PostgreSQL + PostGIS migration
+
+### AI
+- Google Gemini API
+- Gemini structured JSON outputs
+- Document extraction
+- Contract comparison
+- Financial anomaly flagging
+- AI-generated summaries
+- Work-progress analysis
+
+### Optimisation
+- Build a deterministic scheduling and conflict-detection engine in TypeScript for the MVP.
+- Keep the architecture compatible with a future Google OR-Tools optimisation service.
+
+### Charts
+- Recharts
+
+### Architecture principle
+
+Use a modular architecture with reusable components, separate business logic, service layers and database repositories.
+
+Do not put all application logic inside frontend components.
+
+Keep API keys and sensitive operations exclusively on the server.
+
+---
+
+# 3. USER ROLES AND ACCESS CONTROL
+
+Implement seven different user roles with role-based access control.
+
+## A. Super Administrator
+
+Full platform access.
+
+Responsibilities:
+- Manage all organisations.
+- Approve municipal authorities.
+- Manage utility companies.
+- Manage contractors.
+- Manage user permissions.
+- Monitor city-wide infrastructure activity.
+- Access platform-wide analytics.
+- Review audit logs.
+- Configure system settings.
+
+## B. Municipal Authority
+
+Responsibilities:
+- View municipal road network.
+- Review excavation proposals.
+- Identify overlapping work.
+- Approve or reject work plans.
+- Coordinate utility agencies.
+- Review government contracts.
+- Monitor project budgets.
+- Assign inspections.
+- Approve restoration.
+- Monitor road excavation history.
+
+## C. Utility Company
+
+Examples:
+- Water department.
+- Electricity distribution company.
+- Telecom provider.
+- Gas utility.
+- Sewerage department.
+
+Responsibilities:
+- Register infrastructure assets.
+- Submit excavation proposals.
+- Upload project documents.
+- View overlapping work.
+- Respond to coordination requests.
+- Propose schedules.
+- Assign contractors.
+- Track project progress.
+
+## D. Contractor
+
+Responsibilities:
+- View awarded projects.
+- Access contract specifications.
+- Submit daily progress reports.
+- Upload geo-tagged photographs.
+- Update excavation progress.
+- Submit material and quantity records.
+- Upload restoration evidence.
+- Request inspections.
+- View approved payments and pending milestones.
+
+## E. Traffic Authority
+
+Responsibilities:
+- View upcoming excavation schedules.
+- Identify affected roads.
+- Review lane closures.
+- Coordinate diversion proposals.
+- Publish approved traffic advisories.
+- Monitor disruption timelines.
+
+## F. Auditor / Inspection Officer
+
+Responsibilities:
+- Review contract values.
+- Compare sanctioned and revised budgets.
+- Inspect reported progress.
+- Compare measurements and evidence.
+- Identify financial and operational anomalies.
+- Record inspection observations.
+- Approve or reject inspection findings.
+- Generate audit reports.
+
+## G. Citizen
+
+Responsibilities:
+- View public roadwork maps.
+- Check upcoming road closures.
+- View approved project information.
+- Find alternative routes.
+- Submit roadwork complaints.
+- Report poor restoration.
+- Track submitted reports.
+
+### Authentication requirements
+
+Create:
+- Professional login page.
+- Role-specific registration.
+- Role-based dashboards.
+- Protected routes.
+- Session management.
+- User profile management.
+
+Include a clearly labelled DEMO MODE with preconfigured sample accounts for every role.
+
+Do not create a public registration route that automatically grants administrative privileges.
+
+---
+
+# 4. MAIN APPLICATION MODULES
+
+## MODULE 1: CITY INFRASTRUCTURE COMMAND CENTRE
+
+Create the main municipal dashboard.
+
+### Dashboard KPIs
+
+Display:
+- Total registered road segments.
+- Active excavation projects.
+- Upcoming excavation projects.
+- Projects requiring coordination.
+- Projects awaiting approval.
+- Ongoing road restoration.
+- Delayed projects.
+- Repeat excavation hotspots.
+- Total sanctioned project expenditure.
+- Total completed projects.
+
+### Dashboard sections
+
+1. Interactive city infrastructure map.
+2. Upcoming roadwork calendar.
+3. Recent project activities.
+4. High-priority coordination alerts.
+5. Contractor performance summary.
+6. Financial monitoring.
+7. Road restoration status.
+8. Department-wise project statistics.
+
+Every KPI card must navigate to the relevant filtered page.
+
+Use realistic simulated data and clearly label it as demo data.
+
+---
+
+## MODULE 2: GIS ROAD NETWORK AND UNDERGROUND UTILITY MAP
+
+This is one of the most important features.
+
+Create an interactive GIS dashboard using MapLibre.
+
+### Map layers
+
+Allow users to toggle:
+
+- Road network.
+- Road segments.
+- Water pipelines.
+- Electrical cables.
+- Telecom fibre cables.
+- Gas pipelines.
+- Sewerage networks.
+- Active excavation.
+- Planned excavation.
+- Completed excavation.
+- Road closures.
+- Utility conflict zones.
+
+### Road segment information
+
+Every road must have a unique identifier.
+
+Example:
+
+ROAD-MH-001
+
+Each road record must contain:
+- Road name.
+- Road ID.
+- City.
+- Ward.
+- Starting coordinates.
+- Ending coordinates.
+- GeoJSON geometry.
+- Road length.
+- Road category.
+- Available underground utility records.
+- Excavation history.
+- Current condition.
+- Current status.
+
+### Road detail drawer
+
+When a user selects a road, open a side panel showing:
+
+- Road information.
+- Underground utility layers.
+- Past excavation events.
+- Upcoming excavation proposals.
+- Active contracts.
+- Responsible agencies.
+- Restoration history.
+- Related complaints.
+
+### Map interaction
+
+Implement:
+- Zoom.
+- Pan.
+- Layer toggling.
+- Search by road name.
+- Filter by department.
+- Filter by excavation status.
+- Filter by project date.
+- Select road segments.
+- View excavation history.
+
+Never fabricate real underground utility locations. Clearly label simulated utility networks as demo data.
+
+---
+
+## MODULE 3: SMART EXCAVATION PLANNING
+
+This is DIGSAFE's primary differentiating module.
+
+Build a dedicated Work Planning section.
+
+### Utility work submission form
+
+An authorised utility company must be able to submit:
+
+- Project name.
+- Work description.
+- Utility category.
+- Road ID.
+- Proposed excavation geometry.
+- Start date.
+- End date.
+- Estimated duration.
+- Excavation length.
+- Excavation width.
+- Excavation depth.
+- Technical specifications.
+- Contractor.
+- Estimated project cost.
+- Required permissions.
+- Supporting documents.
+
+### Automatic conflict detection
+
+When a proposal is submitted, the system must check:
+
+1. Whether another proposed project overlaps geographically.
+2. Whether another project affects the same road segment.
+3. Whether the proposed dates overlap.
+4. Whether other projects are planned within a configurable nearby corridor.
+5. Whether the road was recently restored.
+6. Whether an existing excavation is active.
+7. Whether utility infrastructure conflicts are recorded.
+
+Use deterministic spatial and temporal rules.
+
+Do not rely on Gemini to perform basic geometric calculations.
+
+### Conflict alert
+
+Generate a coordination alert containing:
+
+- Road ID.
+- Affected agencies.
+- Related project IDs.
+- Type of overlap.
+- Proposed work dates.
+- Conflict explanation.
+- Suggested action.
+
+### Joint work planning
+
+Allow municipal authorities to create a Joint Work Plan.
+
+The plan must:
+- Group compatible proposals.
+- Show agency dependencies.
+- Show which work can run in parallel.
+- Show which work must happen sequentially.
+- Estimate the combined schedule.
+- Identify technical constraints.
+- Compare independent and coordinated scenarios.
+- Generate a coordination meeting agenda.
+
+Allow officials to approve or modify the recommended schedule.
+
+IMPORTANT: Do not automatically merge technically incompatible excavation projects. Separate trenches, safety clearances, utility depths and engineering constraints must be respected.
+
+### Scheduling engine
+
+Build a scheduling service that considers:
+
+- Work duration.
+- Agency availability.
+- Contractor availability.
+- Dependency relationships.
+- Permission status.
+- Road availability.
+- Utility compatibility.
+- Public disruption constraints.
+
+Display the result as an interactive Gantt chart and calendar.
+
+---
+
+## MODULE 4: CONTRACT AND FINANCIAL ACCOUNTABILITY
+
+This is a critical module.
+
+Create a dedicated Contract Intelligence dashboard.
+
+### Contract registration
+
+Every project contract must record:
+
+- Contract ID.
+- Project ID.
+- Contractor.
+- Awarding organisation.
+- Tender reference.
+- Original sanctioned amount.
+- Approved revised amount.
+- Contract start date.
+- Contract end date.
+- Scope of work.
+- Approved quantities.
+- Unit rates.
+- Payment milestones.
+- Retention amount.
+- Supporting documents.
+- Contract status.
+
+### Financial monitoring
+
+Display:
+
+- Original budget.
+- Revised budget.
+- Amount billed.
+- Amount approved.
+- Amount paid.
+- Remaining budget.
+- Budget variance.
+- Milestone completion.
+
+### Contract revision tracking
+
+Allow authorised users to add contract amendments.
+
+Store:
+- Previous contract value.
+- Revised contract value.
+- Reason for amendment.
+- Supporting documentation.
+- Approval authority.
+- Approval date.
+- Version history.
+
+Show changes visually.
+
+### Financial anomaly engine
+
+Create a rules-based financial anomaly detection engine.
+
+Flag:
+- Repeated contract amendments.
+- Unusually high budget increases.
+- Repeated contracts on the same road.
+- Unusually high unit rates compared with available reference records.
+- Payment requests without required milestones.
+- Large differences between reported and inspected work quantities.
+- Missing documentation.
+
+### Financial anomaly reports
+
+Each alert must show:
+
+- Alert ID.
+- Contract ID.
+- Contractor.
+- Flagged amount or quantity.
+- Reason.
+- Evidence.
+- Severity.
+- Review status.
+
+Provide:
+- Mark for investigation.
+- Request clarification.
+- Record inspection findings.
+- Resolve alert.
+- Export report.
+
+Never label a contractor corrupt or fraudulent based on an algorithm. Use language such as 'anomaly detected', 'requires review' or 'documentation discrepancy'.
+
+---
+
+## MODULE 5: CONTRACTOR PERFORMANCE MANAGEMENT
+
+Create a dedicated Contractor Management module.
+
+### Contractor profile
+
+Store:
+- Company name.
+- Registration details.
+- GSTIN, where provided.
+- Contact details.
+- Approved categories.
+- Active contracts.
+- Completed projects.
+- Current projects.
+- Submitted documents.
+- Verification status.
+
+### Performance metrics
+
+Calculate:
+- On-time completion rate.
+- Average project delay.
+- Restoration acceptance rate.
+- Number of inspection failures.
+- Rework frequency.
+- Documentation completeness.
+- Contract compliance history.
+
+### Contractor comparison
+
+Allow authorised officials to compare contractors using historical performance.
+
+Use verified project records only.
+
+Do not allow unverified complaints to directly reduce a contractor's official score.
+
+---
+
+## MODULE 6: WORK EXECUTION AND SITE MONITORING
+
+Create a contractor-facing work management dashboard.
+
+### Project execution lifecycle
+
+1. Contract awarded.
+2. Work scheduled.
+3. Permission confirmed.
+4. Before-excavation inspection.
+5. Excavation started.
+6. Utility work in progress.
+7. Underground installation completed.
+8. Backfilling started.
+9. Road restoration started.
+10. Final inspection requested.
+11. Restoration approved.
+12. Project closed.
+
+### Daily progress reporting
+
+Contractors must submit:
+- Current work status.
+- Percentage completed.
+- Work completed today.
+- Quantity completed.
+- Labour and equipment records.
+- Geo-tagged photographs.
+- Supporting documents.
+- Problems encountered.
+- Expected completion date.
+
+### Evidence management
+
+Store:
+- Before photographs.
+- During photographs.
+- After photographs.
+- Inspection photographs.
+- Timestamps.
+- GPS coordinates, where available.
+- User who uploaded the evidence.
+
+### AI-assisted image comparison
+
+Use Gemini vision capabilities to compare uploaded images and generate observations.
+
+Examples:
+- Visible difference between pre-work and post-restoration conditions.
+- Missing required evidence.
+- Possible duplicate photographs.
+- Visible surface damage.
+- Work evidence that requires manual verification.
+
+AI must never independently certify engineering quality.
+
+---
+
+## MODULE 7: ROAD RESTORATION AND QUALITY CONTROL
+
+Create a dedicated restoration dashboard.
+
+### Restoration checklist
+
+Before closing a project, require:
+
+- Excavation completion record.
+- Utility installation confirmation.
+- Backfilling record.
+- Surface restoration photographs.
+- Site inspection report.
+- Engineer approval.
+- Road reopening confirmation.
+
+### Restoration inspection
+
+The inspector can:
+- Approve restoration.
+- Reject restoration.
+- Request additional work.
+- Record defects.
+- Upload inspection photographs.
+- Add comments.
+- Schedule reinspection.
+
+### Road restoration history
+
+Each road segment should maintain:
+- Previous restoration dates.
+- Responsible contractors.
+- Inspection outcomes.
+- Repeated restoration failures.
+- Maintenance history.
+
+Create a Road Re-excavation Index:
+
+REI = Excavation events / Road length in kilometres
+
+Display the metric by ward, road and time period.
+
+---
+
+## MODULE 8: PUBLIC ROADWORK TRANSPARENCY PORTAL
+
+Create a separate citizen-facing interface.
+
+Do not expose confidential contract or sensitive utility information.
+
+### Citizen features
+
+- Interactive public roadwork map.
+- Upcoming excavation notifications.
+- Active construction information.
+- Road closure information.
+- Approved diversion routes.
+- Expected completion dates.
+- Agency responsible for work.
+- Publicly shareable project information.
+- Citizen reporting form.
+- Complaint status tracking.
+
+### Citizen reporting
+
+Allow users to report:
+
+- Road damaged after excavation.
+- Work exceeding declared timelines.
+- Missing safety barricades.
+- Abandoned excavation.
+- Poor road restoration.
+
+Require moderation and authority verification.
+
+### Traffic advisory system
+
+Create approved public notifications containing:
+- Affected road.
+- Work duration.
+- Lane closure.
+- Traffic impact.
+- Alternative route.
+- Responsible agency.
+- Advisory publication time.
+
+Do not publish unapproved traffic directions as official information.
+
+---
+
+## MODULE 9: AI INTELLIGENCE ASSISTANT
+
+Create a DIGSAFE AI assistant powered by Gemini.
+
+Name it:
+
+DIGSAFE Intelligence.
+
+It should help authorised users analyse project information.
+
+### AI capabilities
+
+1. Analyse tender PDFs.
+2. Extract contract values.
+3. Extract work quantities.
+4. Compare contract revisions.
+5. Summarise work progress.
+6. Generate project reports.
+7. Explain coordination conflicts.
+8. Summarise contractor history.
+9. Identify missing project documentation.
+10. Generate inspection checklists.
+
+### Example queries
+
+- Which roads have the highest repeat-excavation frequency?
+- Which upcoming projects overlap?
+- Which projects are behind schedule?
+- Which contracts have repeated amendments?
+- Which roads are scheduled for excavation next week?
+- Which restoration inspections are pending?
+- Which wards have the most roadwork disruptions?
+
+### AI reliability rules
+
+- Use only available platform records.
+- Never invent budgets, locations or project statuses.
+- Cite the underlying project or contract records in AI responses.
+- Clearly distinguish verified information from AI-generated observations.
+- Return structured JSON for machine-readable AI operations.
+- Require human approval before financial or administrative actions.
+
+---
+
+## MODULE 10: NOTIFICATIONS AND AUDIT LOGS
+
+Create a central notification system.
+
+Notifications should trigger when:
+
+- An overlapping proposal is detected.
+- A coordination request is received.
+- A work proposal is approved.
+- A contractor submits progress.
+- A project becomes delayed.
+- An inspection is requested.
+- Restoration is rejected.
+- A financial anomaly is flagged.
+- A road closure is scheduled.
+- A public advisory is published.
+
+### Audit log
+
+Record:
+- User ID.
+- Organisation.
+- Action performed.
+- Entity affected.
+- Previous value.
+- New value.
+- Timestamp.
+- Reason, where required.
+
+Important actions must be auditable and restricted to authorised roles.
+
+---
+
+# 5. COMPLETE END-TO-END WORKFLOW
+
+Implement this exact business workflow.
+
+### Stage 1: Infrastructure planning
+
+Water, electricity, telecom and gas companies register upcoming projects.
+
+Each project includes its road location, work type, estimated duration and requirements.
+
+### Stage 2: Conflict identification
+
+The system checks spatial and date overlap.
+
+It identifies proposals that may affect the same road corridor.
+
+### Stage 3: Joint coordination
+
+The municipal authority creates a joint planning group.
+
+All affected agencies review the proposals.
+
+A combined work schedule is generated.
+
+### Stage 4: Approval
+
+The relevant authority reviews:
+
+- Project requirements.
+- Technical feasibility.
+- Road availability.
+- Work schedules.
+- Safety constraints.
+- Permissions.
+
+The authority approves or rejects the proposals.
+
+### Stage 5: Contract registration
+
+Contract information is registered.
+
+Sanctioned values, approved quantities, contractor details and milestones are stored.
+
+### Stage 6: Public notification
+
+Approved roadwork information is published to the citizen portal.
+
+### Stage 7: Execution
+
+Contractors record daily work progress and submit geo-tagged evidence.
+
+### Stage 8: Financial and operational monitoring
+
+The system compares reported progress, approved quantities and financial milestones.
+
+Anomalies are flagged for human review.
+
+### Stage 9: Restoration
+
+Contractors submit restoration evidence.
+
+Inspectors verify the completed work.
+
+### Stage 10: Project closure
+
+The authority approves the final restoration.
+
+The road history and contract record are updated.
+
+The citizen portal shows the road as reopened.
+
+---
+
+# 6. DATABASE DESIGN
+
+Create a clean and scalable data model.
+
+Required Firestore collections:
+
+- users
+- organisations
+- roads
+- utilityAssets
+- workProposals
+- coordinationGroups
+- jointWorkPlans
+- projects
+- contracts
+- contractAmendments
+- contractors
+- workProgress
+- evidence
+- inspections
+- restorations
+- payments
+- financialAlerts
+- citizenReports
+- trafficAdvisories
+- notifications
+- auditLogs
+
+### Database standards
+
+- Use unique IDs.
+- Maintain creation and update timestamps.
+- Include organisation IDs.
+- Maintain status fields.
+- Maintain references between related entities.
+- Preserve contract revision history.
+- Never overwrite important financial or approval history.
+- Use server-side validation.
+- Implement role-based Firestore security rules.
+
+Create seed data for a fully functional demo environment.
+
+---
+
+# 7. UI/UX DESIGN SYSTEM
+
+Design DIGSAFE as a premium enterprise GovTech product.
+
+### Design direction
+
+Take inspiration from:
+- Professional GIS applications.
+- Enterprise resource planning dashboards.
+- Government command centres.
+- Modern infrastructure management platforms.
+
+Avoid:
+- Generic AI dashboard designs.
+- Excessive gradients.
+- Oversized rounded cards.
+- Unnecessary glassmorphism.
+- Excessive animations.
+- Cartoon illustrations.
+- Consumer e-commerce design patterns.
+
+### Visual identity
+
+Product name: DIGSAFE.
+
+Suggested palette:
+- Deep navy: #14243A
+- Slate: #334155
+- Infrastructure blue: #2563EB
+- Teal: #0F766E
+- Warning amber: #D97706
+- Critical red: #DC2626
+- Background: #F5F7FA
+- White: #FFFFFF
+
+### Layout
+
+Use a professional desktop-first layout.
+
+Left sidebar:
+- Overview
+- Infrastructure Map
+- Road Network
+- Work Planning
+- Coordination Centre
+- Contracts
+- Contractors
+- Execution Monitoring
+- Restoration
+- Financial Intelligence
+- Public Portal
+- Reports
+- Notifications
+- Settings
+
+Top navigation:
+- Global search.
+- City and ward selector.
+- Date range.
+- Notifications.
+- User profile.
+
+### Dashboard design
+
+Use:
+- KPI cards.
+- Interactive GIS maps.
+- Data tables.
+- Gantt charts.
+- Timeline views.
+- Financial charts.
+- Activity feeds.
+- Status indicators.
+- Detailed side panels.
+
+Make the application responsive for tablets and mobile devices.
+
+---
+
+# 8. REQUIRED APPLICATION ROUTES
+
+Create the following route structure:
+
+/login
+
+/register
+
+/demo
+
+/dashboard
+
+/infrastructure/map
+
+/infrastructure/roads
+
+/infrastructure/roads/[id]
+
+/planning/proposals
+
+/planning/proposals/new
+
+/planning/conflicts
+
+/planning/joint-plans
+
+/planning/calendar
+
+/contracts
+
+/contracts/[id]
+
+/contracts/amendments
+
+/contractors
+
+/contractors/[id]
+
+/execution/projects
+
+/execution/projects/[id]
+
+/execution/progress
+
+/restoration
+
+/inspections
+
+/financial-intelligence
+
+/financial-alerts
+
+/public
+
+/public/roadwork/[id]
+
+/public/report-issue
+
+/reports
+
+/notifications
+
+/settings
+
+Use protected routes and role-specific navigation.
+
+---
+
+# 9. DEMO DATA AND HACKATHON SCENARIO
+
+Create a realistic simulated city environment based on Mumbai-style urban infrastructure.
+
+IMPORTANT: Clearly label all records as simulated demo data. Do not present invented projects as actual municipal projects.
+
+Seed the application with:
+
+- 30 road segments.
+- 4 municipal or utility organisations.
+- 8 contractors.
+- 20 infrastructure assets.
+- 15 work proposals.
+- 5 overlapping excavation scenarios.
+- 10 registered contracts.
+- 8 work-progress records.
+- 5 restoration inspections.
+- 5 financial anomaly alerts.
+- 10 citizen reports.
+- 10 traffic advisories.
+
+### Primary live demonstration
+
+Create the following scenario:
+
+ROAD-MH-001 has four upcoming work proposals:
+
+1. Water department: Pipeline replacement.
+2. Electricity company: Underground cable installation.
+3. Telecom company: Fibre installation.
+4. Sewerage department: Pipeline maintenance.
+
+The system should:
+
+- Identify the overlapping road corridor.
+- Display all four organisations.
+- Compare their proposed dates.
+- Generate a conflict report.
+- Recommend a joint coordination meeting.
+- Generate a feasible draft schedule.
+- Allow an authorised municipal official to approve it.
+- Create a combined work plan.
+- Display the updated roadwork calendar.
+- Publish a simulated public roadwork advisory after approval.
+
+Then demonstrate the financial accountability workflow:
+
+A contractor reports 80% completion, but the submitted verified measurement record indicates 52%.
+
+DIGSAFE generates an anomaly alert and requests inspection.
+
+An auditor reviews the evidence, records observations and escalates the discrepancy for authorised review.
+
+Finally, demonstrate the restoration approval workflow and update the road history.
+
+This entire scenario must work using persistent demo data.
+
+---
+
+# 10. FUNCTIONAL REQUIREMENTS
+
+Every important control must work.
+
+Do not create decorative buttons.
+
+Implement:
+- Create, view, edit and archive workflows where permitted.
+- Search and filtering.
+- Sorting and pagination.
+- Date selection.
+- Map interactions.
+- Form validation.
+- Document uploads.
+- Image uploads.
+- Status updates.
+- Approval and rejection workflows.
+- Role-based access.
+- Notifications.
+- Data persistence.
+- Audit logging.
+- Export to CSV and PDF where appropriate.
+
+Provide loading, success, error and empty states.
+
+Use realistic confirmation dialogs for critical actions.
+
+---
+
+# 11. SECURITY AND GOVERNANCE
+
+Build with security-first principles.
+
+- Server-side authorisation.
+- Role-based access control.
+- Organisation-level data separation.
+- Secure API endpoints.
+- Firestore security rules.
+- File validation.
+- Input sanitisation.
+- Protected administrative actions.
+- Immutable audit records for critical operations.
+- No hardcoded API keys.
+- No public exposure of confidential infrastructure information.
+
+Separate public roadwork information from sensitive utility network records.
+
+Financial anomaly alerts must be treated as investigation leads, never automatic findings of fraud.
+
+AI must not independently approve contracts, release payments or issue government permissions.
+
+---
+
+# 12. DEVELOPMENT WORKFLOW
+
+Do not attempt to generate the entire application in one unverified code-generation step.
+
+Build incrementally while maintaining one coherent codebase.
+
+### Phase 1 – Foundation
+
+- Create project structure.
+- Configure TypeScript.
+- Set up design system.
+- Create application shell.
+- Implement navigation.
+- Set up authentication.
+- Configure Firebase.
+- Add demo data.
+
+### Phase 2 – GIS and infrastructure
+
+- Build interactive map.
+- Create road segments.
+- Add utility layers.
+- Build road detail panels.
+- Implement road history.
+
+### Phase 3 – Planning engine
+
+- Create work proposal forms.
+- Implement geospatial overlap checks.
+- Implement date conflict detection.
+- Build coordination alerts.
+- Build joint work plans.
+- Implement scheduling views.
+
+### Phase 4 – Contracts and accountability
+
+- Create contract management.
+- Add amendment tracking.
+- Add payment milestones.
+- Build financial anomaly engine.
+- Add contractor performance.
+
+### Phase 5 – Execution and restoration
+
+- Build contractor dashboard.
+- Add progress reporting.
+- Add evidence uploads.
+- Add inspection workflow.
+- Add restoration verification.
+
+### Phase 6 – Public portal
+
+- Build public roadwork map.
+- Add traffic advisories.
+- Add citizen reports.
+- Add notifications.
+
+### Phase 7 – AI intelligence
+
+- Integrate Gemini securely.
+- Build document extraction.
+- Build contract comparison.
+- Build project summaries.
+- Build AI query assistant.
+- Add evidence-backed responses.
+
+### Phase 8 – Testing and refinement
+
+- Test all user roles.
+- Test all critical workflows.
+- Test permissions.
+- Test persistence.
+- Fix broken navigation.
+- Fix runtime errors.
+- Improve performance.
+- Test the complete hackathon demonstration.
+
+---
+
+# 13. CODE QUALITY AND IMPLEMENTATION RULES
+
+1. Use modular, reusable components.
+2. Maintain strict TypeScript typing.
+3. Keep database logic separate from UI logic.
+4. Use a central API/service layer.
+5. Create reusable form components.
+6. Create reusable table components.
+7. Create consistent status badges.
+8. Maintain consistent date and currency formatting.
+9. Use INR for all financial amounts.
+10. Use Indian date formatting.
+11. Use Asia/Kolkata as the application timezone.
+12. Use proper error handling.
+13. Never use fake random numbers for live financial calculations.
+14. Keep demo records distinguishable from real records.
+15. Implement actual workflows rather than placeholder interactions.
+16. Do not silently replace existing working functionality during updates.
+17. Preserve all existing modules when adding new modules.
+
+---
+
+# 14. FINAL ACCEPTANCE CRITERIA
+
+The application is considered ready for the hackathon demonstration only when:
+
+- A user can log in as each demo role.
+- The municipal dashboard displays persistent data.
+- The infrastructure map is interactive.
+- A utility company can submit a work proposal.
+- The system detects overlapping work proposals.
+- A municipal official can create and approve a joint plan.
+- A contractor can update project progress.
+- Contracts and amendments can be managed.
+- Financial anomalies can be generated and reviewed.
+- Restoration inspections can be submitted and approved.
+- Citizens can view public roadwork information.
+- Notifications work.
+- Audit logs are recorded.
+- Gemini can analyse uploaded documents.
+- The complete demonstration scenario works from beginning to end.
+
+---
+
+# FINAL INSTRUCTION TO THE AI DEVELOPMENT AGENT
+
+First, inspect the entire product specification.
+
+Then create a structured implementation plan and a clean project architecture.
+
+Begin implementation with Phase 1 and Phase 2, ensuring that the application has a polished, working interface and a functional interactive infrastructure map.
+
+Do not stop at generating screenshots or static UI components.
+
+After completing the foundation, continue implementing the remaining phases sequentially, preserving the architecture and existing functionality.
+
+If an external service requires credentials or permissions, build a clearly labelled demo-mode fallback rather than pretending the integration is connected.
+
+Use realistic seeded data, working forms, functional buttons and persistent records.
+
+At every stage, run the application, inspect the result, fix errors and verify the workflow.
+
+**The ultimate goal is to deliver a working, multi-role GovTech infrastructure coordination platform that demonstrates how India can reduce avoidable repeated road excavation, coordinate public infrastructure work, improve contractor accountability and make roadwork more transparent.**

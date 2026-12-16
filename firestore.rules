@@ -1,0 +1,533 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HELPER PRIMITIVES ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidStringList(listVal, maxLen) {
+      return listVal is list && listVal.size() <= maxLen &&
+             (listVal.size() == 0 || listVal[0] is string);
+    }
+
+    // --- ENTITY VALIDATION BLUEPRINTS ---
+
+    function isValidUserProfile(data, userId) {
+      return data.userId == userId &&
+             isValidString(data.displayName, 1, 120) &&
+             data.activeRole in ['SUPER_ADMIN', 'MUNICIPAL_AUTHORITY', 'UTILITY_COMPANY', 'CONTRACTOR', 'TRAFFIC_AUTHORITY', 'AUDITOR', 'CITIZEN'] &&
+             isValidString(data.organisation, 1, 120) &&
+             data.demoSeeded is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidRoad(data) {
+      return isValidString(data.roadCode, 3, 40) &&
+             isValidString(data.name, 2, 160) &&
+             isValidString(data.city, 2, 80) &&
+             isValidString(data.ward, 1, 60) &&
+             data.category in ['ARTERIAL', 'SUB_ARTERIAL', 'COLLECTOR', 'LOCAL'] &&
+             data.lengthKm is number && data.lengthKm > 0 && data.lengthKm <= 200 &&
+             data.startX is number && data.startY is number &&
+             data.endX is number && data.endY is number &&
+             isValidString(data.startCoord, 3, 60) &&
+             isValidString(data.endCoord, 3, 60) &&
+             data.condition in ['GOOD', 'FAIR', 'UNDER_EXCAVATION', 'RESTORATION_PENDING', 'CRITICAL'] &&
+             data.status in ['OPEN', 'ACTIVE_EXCAVATION', 'PLANNED_EXCAVATION', 'PARTIAL_CLOSURE', 'CLOSED', 'RESTORED'] &&
+             data.excavationCount is int && data.excavationCount >= 0 && data.excavationCount <= 100 &&
+             isValidString(data.lastRestoredDate, 0, 40) &&
+             isValidStringList(data.utilities, 10) &&
+             data.demoRecord is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidProposal(data) {
+      return isValidString(data.proposalCode, 3, 40) &&
+             isValidString(data.projectName, 3, 180) &&
+             isValidString(data.description, 0, 1200) &&
+             data.utilityCategory in ['WATER', 'ELECTRICITY', 'TELECOM', 'GAS', 'SEWERAGE'] &&
+             isValidString(data.agencyName, 2, 140) &&
+             isValidString(data.roadId, 2, 60) &&
+             isValidString(data.roadName, 2, 160) &&
+             isValidString(data.ward, 1, 60) &&
+             isValidString(data.startDate, 8, 20) &&
+             isValidString(data.endDate, 8, 20) &&
+             data.durationDays is int && data.durationDays >= 1 && data.durationDays <= 1095 &&
+             data.lengthM is number && data.lengthM > 0 && data.lengthM <= 50000 &&
+             data.widthM is number && data.widthM > 0 && data.widthM <= 50 &&
+             data.depthM is number && data.depthM > 0 && data.depthM <= 30 &&
+             isValidString(data.contractorId, 0, 80) &&
+             isValidString(data.contractorName, 0, 160) &&
+             data.estimatedCostInr is number && data.estimatedCostInr >= 0 && data.estimatedCostInr <= 5000000000 &&
+             data.status in ['SUBMITTED', 'CONFLICT_DETECTED', 'IN_COORDINATION', 'APPROVED', 'IN_EXECUTION', 'RESTORATION', 'COMPLETED', 'REJECTED'] &&
+             data.executionStage is int && data.executionStage >= 1 && data.executionStage <= 12 &&
+             data.reportedProgressPct is int && data.reportedProgressPct >= 0 && data.reportedProgressPct <= 100 &&
+             data.verifiedProgressPct is int && data.verifiedProgressPct >= 0 && data.verifiedProgressPct <= 100 &&
+             (!('jointPlanId' in data) || isValidString(data.jointPlanId, 0, 80)) &&
+             isValidString(data.technicalSpecs, 0, 1000) &&
+             data.demoRecord is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidJointPlan(data) {
+      return isValidString(data.planCode, 3, 40) &&
+             isValidString(data.title, 3, 180) &&
+             isValidString(data.roadId, 2, 60) &&
+             isValidString(data.roadName, 2, 160) &&
+             isValidStringList(data.proposalIds, 20) &&
+             isValidStringList(data.agencies, 12) &&
+             data.independentDays is int && data.independentDays >= 1 && data.independentDays <= 2000 &&
+             data.coordinatedDays is int && data.coordinatedDays >= 1 && data.coordinatedDays <= 2000 &&
+             data.daysSaved is int && data.daysSaved >= 0 && data.daysSaved <= 2000 &&
+             isValidString(data.scheduleSummary, 0, 2000) &&
+             isValidString(data.safetyNotes, 0, 1500) &&
+             isValidString(data.meetingAgenda, 0, 2000) &&
+             data.status in ['DRAFT', 'UNDER_REVIEW', 'APPROVED', 'ACTIVE', 'COMPLETED'] &&
+             (!('approvedBy' in data) || isValidString(data.approvedBy, 0, 140)) &&
+             data.demoRecord is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidContract(data) {
+      return isValidString(data.contractCode, 3, 40) &&
+             isValidString(data.projectId, 2, 80) &&
+             isValidString(data.projectName, 3, 180) &&
+             isValidString(data.roadId, 2, 60) &&
+             isValidString(data.contractorId, 2, 80) &&
+             isValidString(data.contractorName, 2, 160) &&
+             isValidString(data.awardingOrg, 2, 140) &&
+             isValidString(data.tenderRef, 2, 80) &&
+             data.originalAmountInr is number && data.originalAmountInr >= 0 && data.originalAmountInr <= 10000000000 &&
+             data.revisedAmountInr is number && data.revisedAmountInr >= 0 && data.revisedAmountInr <= 10000000000 &&
+             data.billedAmountInr is number && data.billedAmountInr >= 0 && data.billedAmountInr <= 10000000000 &&
+             data.approvedAmountInr is number && data.approvedAmountInr >= 0 && data.approvedAmountInr <= 10000000000 &&
+             data.paidAmountInr is number && data.paidAmountInr >= 0 && data.paidAmountInr <= 10000000000 &&
+             data.retentionAmountInr is number && data.retentionAmountInr >= 0 && data.retentionAmountInr <= 5000000000 &&
+             isValidString(data.startDate, 8, 20) &&
+             isValidString(data.endDate, 8, 20) &&
+             isValidString(data.scopeSummary, 0, 1000) &&
+             data.amendmentCount is int && data.amendmentCount >= 0 && data.amendmentCount <= 100 &&
+             data.milestoneCompletionPct is int && data.milestoneCompletionPct >= 0 && data.milestoneCompletionPct <= 100 &&
+             data.status in ['ACTIVE', 'UNDER_REVIEW', 'AMENDED', 'COMPLETED', 'SUSPENDED'] &&
+             data.demoRecord is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAmendment(data) {
+      return isValidString(data.contractId, 2, 80) &&
+             isValidString(data.contractCode, 3, 40) &&
+             data.versionNumber is int && data.versionNumber >= 1 && data.versionNumber <= 100 &&
+             data.previousAmountInr is number && data.previousAmountInr >= 0 &&
+             data.revisedAmountInr is number && data.revisedAmountInr >= 0 &&
+             isValidString(data.reason, 3, 1000) &&
+             isValidString(data.approvalAuthority, 2, 140) &&
+             isValidString(data.approvalDate, 8, 24) &&
+             data.demoRecord is bool &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidContractor(data) {
+      return isValidString(data.companyName, 2, 160) &&
+             isValidString(data.registrationNumber, 2, 60) &&
+             isValidString(data.gstin, 0, 24) &&
+             isValidString(data.contactPerson, 2, 120) &&
+             isValidStringList(data.categories, 10) &&
+             data.activeContracts is int && data.activeContracts >= 0 && data.activeContracts <= 500 &&
+             data.completedProjects is int && data.completedProjects >= 0 && data.completedProjects <= 2000 &&
+             data.onTimeRatePct is int && data.onTimeRatePct >= 0 && data.onTimeRatePct <= 100 &&
+             data.avgDelayDays is number && data.avgDelayDays >= 0 && data.avgDelayDays <= 365 &&
+             data.restorationAcceptancePct is int && data.restorationAcceptancePct >= 0 && data.restorationAcceptancePct <= 100 &&
+             data.inspectionFailures is int && data.inspectionFailures >= 0 && data.inspectionFailures <= 500 &&
+             data.reworkCount is int && data.reworkCount >= 0 && data.reworkCount <= 500 &&
+             data.documentationScorePct is int && data.documentationScorePct >= 0 && data.documentationScorePct <= 100 &&
+             data.verificationStatus in ['VERIFIED', 'PROVISIONAL', 'UNDER_REVIEW'] &&
+             data.demoRecord is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidProgressReport(data) {
+      return isValidString(data.proposalId, 2, 80) &&
+             isValidString(data.projectName, 2, 180) &&
+             isValidString(data.roadId, 2, 60) &&
+             isValidString(data.contractorName, 2, 160) &&
+             data.stageIndex is int && data.stageIndex >= 1 && data.stageIndex <= 12 &&
+             isValidString(data.stageLabel, 2, 100) &&
+             data.reportedPct is int && data.reportedPct >= 0 && data.reportedPct <= 100 &&
+             data.verifiedPct is int && data.verifiedPct >= 0 && data.verifiedPct <= 100 &&
+             isValidString(data.workSummary, 2, 1000) &&
+             isValidString(data.quantityCompleted, 0, 200) &&
+             isValidString(data.labourEquipment, 0, 200) &&
+             isValidString(data.issuesEncountered, 0, 600) &&
+             isValidString(data.gpsTag, 0, 80) &&
+             isValidString(data.reportDate, 6, 24) &&
+             isValidString(data.evidenceTag, 0, 120) &&
+             data.demoRecord is bool &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidInspection(data) {
+      return isValidString(data.inspectionCode, 3, 40) &&
+             isValidString(data.proposalId, 2, 80) &&
+             isValidString(data.projectName, 2, 180) &&
+             isValidString(data.roadId, 2, 60) &&
+             isValidString(data.roadName, 2, 160) &&
+             isValidString(data.contractorName, 2, 160) &&
+             isValidString(data.inspectorName, 2, 120) &&
+             data.checklistCompleted is int && data.checklistCompleted >= 0 && data.checklistCompleted <= 7 &&
+             data.checklistTotal is int && data.checklistTotal == 7 &&
+             data.status in ['PENDING', 'APPROVED', 'REJECTED', 'REWORK_REQUIRED'] &&
+             isValidString(data.defectsNotes, 0, 1200) &&
+             isValidString(data.inspectionDate, 6, 24) &&
+             (!('aiObservationSummary' in data) || isValidString(data.aiObservationSummary, 0, 2000)) &&
+             data.demoRecord is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidFinancialAlert(data) {
+      return isValidString(data.alertCode, 3, 40) &&
+             isValidString(data.contractId, 2, 80) &&
+             isValidString(data.contractCode, 3, 40) &&
+             isValidString(data.roadId, 2, 60) &&
+             isValidString(data.contractorName, 2, 160) &&
+             isValidString(data.anomalyType, 2, 120) &&
+             isValidString(data.flaggedMetric, 2, 160) &&
+             isValidString(data.reason, 3, 1200) &&
+             isValidString(data.evidenceSummary, 0, 1200) &&
+             data.severity in ['HIGH', 'MEDIUM', 'LOW'] &&
+             data.reviewStatus in ['OPEN', 'UNDER_INVESTIGATION', 'CLARIFICATION_REQUESTED', 'ESCALATED', 'RESOLVED'] &&
+             isValidString(data.auditorNotes, 0, 1200) &&
+             data.demoRecord is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCitizenReport(data) {
+      return isValidString(data.reportCode, 3, 40) &&
+             isValidString(data.roadId, 2, 60) &&
+             isValidString(data.roadName, 2, 160) &&
+             isValidString(data.ward, 1, 60) &&
+             data.category in ['ROAD_DAMAGED', 'TIMELINE_EXCEEDED', 'MISSING_BARRICADES', 'ABANDONED_EXCAVATION', 'POOR_RESTORATION'] &&
+             isValidString(data.description, 5, 1200) &&
+             isValidString(data.reporterName, 2, 120) &&
+             data.status in ['SUBMITTED', 'VERIFIED', 'IN_PROGRESS', 'RESOLVED', 'DISMISSED'] &&
+             isValidString(data.authorityResponse, 0, 800) &&
+             isValidString(data.submittedDate, 6, 24) &&
+             data.demoRecord is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTrafficAdvisory(data) {
+      return isValidString(data.advisoryCode, 3, 40) &&
+             isValidString(data.roadId, 2, 60) &&
+             isValidString(data.roadName, 2, 160) &&
+             isValidString(data.ward, 1, 60) &&
+             isValidString(data.durationText, 2, 120) &&
+             isValidString(data.laneClosure, 2, 140) &&
+             data.trafficImpact in ['HIGH', 'MODERATE', 'LOW'] &&
+             isValidString(data.alternativeRoute, 2, 300) &&
+             isValidString(data.responsibleAgency, 2, 140) &&
+             data.status in ['DRAFT', 'PUBLISHED', 'CLOSED'] &&
+             isValidString(data.publishedDate, 6, 24) &&
+             data.demoRecord is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidNotification(data) {
+      return isValidString(data.title, 2, 160) &&
+             isValidString(data.message, 2, 600) &&
+             data.category in ['CONFLICT', 'APPROVAL', 'ANOMALY', 'RESTORATION', 'TRAFFIC', 'PROGRESS'] &&
+             isValidString(data.entityRef, 0, 80) &&
+             data.read is bool &&
+             isValidString(data.timestampLabel, 2, 40) &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidAuditLog(data) {
+      return isValidString(data.actorRole, 2, 60) &&
+             isValidString(data.organisation, 2, 140) &&
+             isValidString(data.action, 2, 160) &&
+             isValidString(data.entityRef, 2, 80) &&
+             isValidString(data.previousValue, 0, 300) &&
+             isValidString(data.newValue, 0, 300) &&
+             isValidString(data.reason, 0, 600) &&
+             isValidString(data.timestampLabel, 2, 40) &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    // --- USER WORKSPACE ROOT & SUBCOLLECTIONS ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'activeRole', 'organisation', 'demoSeeded', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'activeRole', 'organisation', 'demoSeeded', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'activeRole', 'organisation', 'demoSeeded', 'updatedAt']);
+
+      allow delete: if false;
+
+      // 1. Roads
+      match /roads/{roadId} {
+        allow get: if isOwner(userId) && isValidId(roadId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(roadId) &&
+                         incoming().keys().hasAll(['roadCode', 'name', 'city', 'ward', 'category', 'lengthKm', 'startX', 'startY', 'endX', 'endY', 'startCoord', 'endCoord', 'condition', 'status', 'excavationCount', 'lastRestoredDate', 'utilities', 'demoRecord', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['roadCode', 'name', 'city', 'ward', 'category', 'lengthKm', 'startX', 'startY', 'endX', 'endY', 'startCoord', 'endCoord', 'condition', 'status', 'excavationCount', 'lastRestoredDate', 'utilities', 'demoRecord', 'createdAt', 'updatedAt']) &&
+                         isValidRoad(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(roadId) &&
+                         isValidRoad(incoming()) &&
+                         incoming().roadCode == existing().roadCode &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['condition', 'status', 'excavationCount', 'lastRestoredDate', 'utilities', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      // 2. Work Proposals
+      match /proposals/{proposalId} {
+        allow get: if isOwner(userId) && isValidId(proposalId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(proposalId) &&
+                         incoming().keys().hasAll(['proposalCode', 'projectName', 'description', 'utilityCategory', 'agencyName', 'roadId', 'roadName', 'ward', 'startDate', 'endDate', 'durationDays', 'lengthM', 'widthM', 'depthM', 'contractorId', 'contractorName', 'estimatedCostInr', 'status', 'executionStage', 'reportedProgressPct', 'verifiedProgressPct', 'technicalSpecs', 'demoRecord', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['proposalCode', 'projectName', 'description', 'utilityCategory', 'agencyName', 'roadId', 'roadName', 'ward', 'startDate', 'endDate', 'durationDays', 'lengthM', 'widthM', 'depthM', 'contractorId', 'contractorName', 'estimatedCostInr', 'status', 'executionStage', 'reportedProgressPct', 'verifiedProgressPct', 'jointPlanId', 'technicalSpecs', 'demoRecord', 'createdAt', 'updatedAt']) &&
+                         isValidProposal(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(proposalId) &&
+                         isValidProposal(incoming()) &&
+                         incoming().proposalCode == existing().proposalCode &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'executionStage', 'reportedProgressPct', 'verifiedProgressPct', 'jointPlanId', 'startDate', 'endDate', 'durationDays', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      // 3. Joint Work Plans
+      match /jointPlans/{planId} {
+        allow get: if isOwner(userId) && isValidId(planId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(planId) &&
+                         incoming().keys().hasAll(['planCode', 'title', 'roadId', 'roadName', 'proposalIds', 'agencies', 'independentDays', 'coordinatedDays', 'daysSaved', 'scheduleSummary', 'safetyNotes', 'meetingAgenda', 'status', 'demoRecord', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['planCode', 'title', 'roadId', 'roadName', 'proposalIds', 'agencies', 'independentDays', 'coordinatedDays', 'daysSaved', 'scheduleSummary', 'safetyNotes', 'meetingAgenda', 'status', 'approvedBy', 'demoRecord', 'createdAt', 'updatedAt']) &&
+                         isValidJointPlan(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(planId) &&
+                         isValidJointPlan(incoming()) &&
+                         incoming().planCode == existing().planCode &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'approvedBy', 'scheduleSummary', 'safetyNotes', 'coordinatedDays', 'daysSaved', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      // 4. Contracts
+      match /contracts/{contractId} {
+        allow get: if isOwner(userId) && isValidId(contractId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(contractId) &&
+                         incoming().keys().hasAll(['contractCode', 'projectId', 'projectName', 'roadId', 'contractorId', 'contractorName', 'awardingOrg', 'tenderRef', 'originalAmountInr', 'revisedAmountInr', 'billedAmountInr', 'approvedAmountInr', 'paidAmountInr', 'retentionAmountInr', 'startDate', 'endDate', 'scopeSummary', 'amendmentCount', 'milestoneCompletionPct', 'status', 'demoRecord', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['contractCode', 'projectId', 'projectName', 'roadId', 'contractorId', 'contractorName', 'awardingOrg', 'tenderRef', 'originalAmountInr', 'revisedAmountInr', 'billedAmountInr', 'approvedAmountInr', 'paidAmountInr', 'retentionAmountInr', 'startDate', 'endDate', 'scopeSummary', 'amendmentCount', 'milestoneCompletionPct', 'status', 'demoRecord', 'createdAt', 'updatedAt']) &&
+                         isValidContract(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(contractId) &&
+                         isValidContract(incoming()) &&
+                         incoming().contractCode == existing().contractCode &&
+                         incoming().originalAmountInr == existing().originalAmountInr &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['revisedAmountInr', 'billedAmountInr', 'approvedAmountInr', 'paidAmountInr', 'amendmentCount', 'milestoneCompletionPct', 'status', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      // 5. Immutable Contract Amendments
+      match /amendments/{amendmentId} {
+        allow get: if isOwner(userId) && isValidId(amendmentId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(amendmentId) &&
+                         incoming().keys().hasAll(['contractId', 'contractCode', 'versionNumber', 'previousAmountInr', 'revisedAmountInr', 'reason', 'approvalAuthority', 'approvalDate', 'demoRecord', 'createdAt']) &&
+                         incoming().keys().hasOnly(['contractId', 'contractCode', 'versionNumber', 'previousAmountInr', 'revisedAmountInr', 'reason', 'approvalAuthority', 'approvalDate', 'demoRecord', 'createdAt']) &&
+                         isValidAmendment(incoming());
+        allow update, delete: if false;
+      }
+
+      // 6. Contractors
+      match /contractors/{contractorId} {
+        allow get: if isOwner(userId) && isValidId(contractorId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(contractorId) &&
+                         incoming().keys().hasAll(['companyName', 'registrationNumber', 'gstin', 'contactPerson', 'categories', 'activeContracts', 'completedProjects', 'onTimeRatePct', 'avgDelayDays', 'restorationAcceptancePct', 'inspectionFailures', 'reworkCount', 'documentationScorePct', 'verificationStatus', 'demoRecord', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['companyName', 'registrationNumber', 'gstin', 'contactPerson', 'categories', 'activeContracts', 'completedProjects', 'onTimeRatePct', 'avgDelayDays', 'restorationAcceptancePct', 'inspectionFailures', 'reworkCount', 'documentationScorePct', 'verificationStatus', 'demoRecord', 'createdAt', 'updatedAt']) &&
+                         isValidContractor(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(contractorId) &&
+                         isValidContractor(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['activeContracts', 'completedProjects', 'onTimeRatePct', 'avgDelayDays', 'restorationAcceptancePct', 'inspectionFailures', 'reworkCount', 'documentationScorePct', 'verificationStatus', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      // 7. Daily Work Progress Reports (Immutable once submitted)
+      match /progressReports/{reportId} {
+        allow get: if isOwner(userId) && isValidId(reportId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(reportId) &&
+                         incoming().keys().hasAll(['proposalId', 'projectName', 'roadId', 'contractorName', 'stageIndex', 'stageLabel', 'reportedPct', 'verifiedPct', 'workSummary', 'quantityCompleted', 'labourEquipment', 'issuesEncountered', 'gpsTag', 'reportDate', 'evidenceTag', 'demoRecord', 'createdAt']) &&
+                         incoming().keys().hasOnly(['proposalId', 'projectName', 'roadId', 'contractorName', 'stageIndex', 'stageLabel', 'reportedPct', 'verifiedPct', 'workSummary', 'quantityCompleted', 'labourEquipment', 'issuesEncountered', 'gpsTag', 'reportDate', 'evidenceTag', 'demoRecord', 'createdAt']) &&
+                         isValidProgressReport(incoming());
+        allow update, delete: if false;
+      }
+
+      // 8. Restoration Inspections
+      match /inspections/{inspectionId} {
+        allow get: if isOwner(userId) && isValidId(inspectionId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(inspectionId) &&
+                         incoming().keys().hasAll(['inspectionCode', 'proposalId', 'projectName', 'roadId', 'roadName', 'contractorName', 'inspectorName', 'checklistCompleted', 'checklistTotal', 'status', 'defectsNotes', 'inspectionDate', 'demoRecord', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['inspectionCode', 'proposalId', 'projectName', 'roadId', 'roadName', 'contractorName', 'inspectorName', 'checklistCompleted', 'checklistTotal', 'status', 'defectsNotes', 'inspectionDate', 'aiObservationSummary', 'demoRecord', 'createdAt', 'updatedAt']) &&
+                         isValidInspection(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(inspectionId) &&
+                         isValidInspection(incoming()) &&
+                         incoming().inspectionCode == existing().inspectionCode &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['checklistCompleted', 'status', 'defectsNotes', 'aiObservationSummary', 'inspectionDate', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      // 9. Financial Alerts
+      match /financialAlerts/{alertId} {
+        allow get: if isOwner(userId) && isValidId(alertId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(alertId) &&
+                         incoming().keys().hasAll(['alertCode', 'contractId', 'contractCode', 'roadId', 'contractorName', 'anomalyType', 'flaggedMetric', 'reason', 'evidenceSummary', 'severity', 'reviewStatus', 'auditorNotes', 'demoRecord', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['alertCode', 'contractId', 'contractCode', 'roadId', 'contractorName', 'anomalyType', 'flaggedMetric', 'reason', 'evidenceSummary', 'severity', 'reviewStatus', 'auditorNotes', 'demoRecord', 'createdAt', 'updatedAt']) &&
+                         isValidFinancialAlert(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(alertId) &&
+                         isValidFinancialAlert(incoming()) &&
+                         incoming().alertCode == existing().alertCode &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['reviewStatus', 'auditorNotes', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      // 10. Citizen Reports
+      match /citizenReports/{reportId} {
+        allow get: if isOwner(userId) && isValidId(reportId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(reportId) &&
+                         incoming().keys().hasAll(['reportCode', 'roadId', 'roadName', 'ward', 'category', 'description', 'reporterName', 'status', 'authorityResponse', 'submittedDate', 'demoRecord', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['reportCode', 'roadId', 'roadName', 'ward', 'category', 'description', 'reporterName', 'status', 'authorityResponse', 'submittedDate', 'demoRecord', 'createdAt', 'updatedAt']) &&
+                         isValidCitizenReport(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(reportId) &&
+                         isValidCitizenReport(incoming()) &&
+                         incoming().reportCode == existing().reportCode &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'authorityResponse', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      // 11. Traffic Advisories
+      match /trafficAdvisories/{advisoryId} {
+        allow get: if isOwner(userId) && isValidId(advisoryId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(advisoryId) &&
+                         incoming().keys().hasAll(['advisoryCode', 'roadId', 'roadName', 'ward', 'durationText', 'laneClosure', 'trafficImpact', 'alternativeRoute', 'responsibleAgency', 'status', 'publishedDate', 'demoRecord', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['advisoryCode', 'roadId', 'roadName', 'ward', 'durationText', 'laneClosure', 'trafficImpact', 'alternativeRoute', 'responsibleAgency', 'status', 'publishedDate', 'demoRecord', 'createdAt', 'updatedAt']) &&
+                         isValidTrafficAdvisory(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(advisoryId) &&
+                         isValidTrafficAdvisory(incoming()) &&
+                         incoming().advisoryCode == existing().advisoryCode &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'alternativeRoute', 'laneClosure', 'durationText', 'publishedDate', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      // 12. Notifications
+      match /notifications/{notificationId} {
+        allow get: if isOwner(userId) && isValidId(notificationId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(notificationId) &&
+                         incoming().keys().hasAll(['title', 'message', 'category', 'entityRef', 'read', 'timestampLabel', 'createdAt']) &&
+                         incoming().keys().hasOnly(['title', 'message', 'category', 'entityRef', 'read', 'timestampLabel', 'createdAt']) &&
+                         isValidNotification(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(notificationId) &&
+                         isValidNotification(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+        allow delete: if isOwner(userId) && isValidId(notificationId);
+      }
+
+      // 13. Immutable Audit Logs
+      match /auditLogs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(logId) &&
+                         incoming().keys().hasAll(['actorRole', 'organisation', 'action', 'entityRef', 'previousValue', 'newValue', 'reason', 'timestampLabel', 'createdAt']) &&
+                         incoming().keys().hasOnly(['actorRole', 'organisation', 'action', 'entityRef', 'previousValue', 'newValue', 'reason', 'timestampLabel', 'createdAt']) &&
+                         isValidAuditLog(incoming());
+        allow update, delete: if false;
+      }
+    }
+  }
+}

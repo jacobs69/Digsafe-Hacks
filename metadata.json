@@ -1,0 +1,6 @@
+{
+  "name": "DigSafe",
+  "description": "Unified roadwork planning, underground utility GIS coordination, contract accountability, restoration verification, and AI intelligence platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
