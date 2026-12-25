@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -29,6 +30,7 @@ import com.example.viewmodel.DigSafeWorkspaceData
 fun ContractsScreen(
     data: DigSafeWorkspaceData,
     viewModel: DigSafeViewModel,
+    initialTab: Int = 0,
     modifier: Modifier = Modifier
 ) {
     if (data.activeRole == UserRole.CITIZEN) {
@@ -36,17 +38,22 @@ fun ContractsScreen(
             contentAlignment = Alignment.Center,
             modifier = modifier.fillMaxSize().padding(24.dp)
         ) {
-            Card(modifier = Modifier.fillMaxWidth()) {
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                shape = RoundedCornerShape(4.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.padding(24.dp)
                 ) {
-                    Icon(Icons.Default.Lock, contentDescription = null, tint = WarningAmber, modifier = Modifier.size(40.dp))
-                    Spacer(Modifier.height(10.dp))
-                    Text("Restricted Governance Module", style = MaterialTheme.typography.titleMedium)
+                    Icon(Icons.Default.Lock, contentDescription = null, tint = WarningAmber, modifier = Modifier.size(32.dp))
+                    Spacer(Modifier.height(8.dp))
+                    Text("Restricted", style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "Confidential municipal contract pricing, amendments, and audit leads are restricted from Citizen view. Switch to Auditor or Municipal Authority via Demo Role Switcher to inspect.",
+                        "Official roles only.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -56,7 +63,7 @@ fun ContractsScreen(
         return
     }
 
-    var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedTab by remember(initialTab) { mutableIntStateOf(initialTab.coerceIn(0, 2)) }
     var amendmentTarget by remember { mutableStateOf<ContractRecord?>(null) }
     var alertToReview by remember { mutableStateOf<FinancialAlert?>(null) }
 
@@ -111,27 +118,31 @@ fun ContractsScreen(
 
         AlertDialog(
             onDismissRequest = { amendmentTarget = null },
-            title = { Text("Record Amendment • ${contract.contractCode}") },
+            shape = RoundedCornerShape(6.dp),
+            title = { Text("Amend · ${contract.contractCode}", style = MaterialTheme.typography.titleMedium) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        "Current Revised Value: ${IndianFormatters.formatInrCompact(contract.revisedAmountInr)} (Original: ${IndianFormatters.formatInrCompact(contract.originalAmountInr)}). History is immutable.",
-                        style = MaterialTheme.typography.bodySmall
+                        "Rev: ${IndianFormatters.formatInrCompact(contract.revisedAmountInr)} (Orig: ${IndianFormatters.formatInrCompact(contract.originalAmountInr)})",
+                        style = MonoCodeStyle,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     OutlinedTextField(
                         value = amountInput,
                         onValueChange = { amountInput = it },
-                        label = { Text("New Revised Amount (INR)") },
+                        label = { Text("Revised Amount (INR)") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
+                        shape = RoundedCornerShape(4.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
                         value = reasonInput,
                         onValueChange = { reasonInput = it },
-                        label = { Text("Amendment Justification *") },
-                        placeholder = { Text("e.g., Additional trench shoring & dewatering") },
+                        label = { Text("Reason *") },
+                        placeholder = { Text("e.g., Trench shoring") },
                         minLines = 2,
+                        shape = RoundedCornerShape(4.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -143,8 +154,9 @@ fun ContractsScreen(
                         viewModel.addContractAmendment(contract, newAmt, reasonInput)
                         amendmentTarget = null
                     },
-                    enabled = reasonInput.trim().length >= 3
-                ) { Text("Save Amendment") }
+                    enabled = reasonInput.trim().length >= 3,
+                    shape = RoundedCornerShape(4.dp)
+                ) { Text("Save") }
             },
             dismissButton = {
                 TextButton(onClick = { amendmentTarget = null }) { Text("Cancel") }
@@ -159,22 +171,23 @@ fun ContractsScreen(
 
         AlertDialog(
             onDismissRequest = { alertToReview = null },
-            title = { Text("Audit Review • ${alert.alertCode}") },
+            shape = RoundedCornerShape(6.dp),
+            title = { Text("Review · ${alert.alertCode}", style = MaterialTheme.typography.titleMedium) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "${alert.contractCode} • ${alert.contractorName}",
+                        text = "${alert.contractCode} · ${alert.contractorName}",
                         style = MonoCodeStyle.copy(fontWeight = FontWeight.Bold),
                         color = InfraBlue
                     )
                     Text(alert.reason, style = MaterialTheme.typography.bodySmall)
-                    Text("Select Governance Action:", style = MaterialTheme.typography.labelLarge)
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Action:", style = MaterialTheme.typography.labelLarge)
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         listOf(
-                            "UNDER_INVESTIGATION" to "Mark for Investigation",
-                            "CLARIFICATION_REQUESTED" to "Request Contractor Clarification",
-                            "ESCALATED" to "Escalate Discrepancy for Authorised Review",
-                            "RESOLVED" to "Resolve Anomaly After Verification"
+                            "UNDER_INVESTIGATION" to "Investigate",
+                            "CLARIFICATION_REQUESTED" to "Request Clarification",
+                            "ESCALATED" to "Escalate",
+                            "RESOLVED" to "Resolve"
                         ).forEach { (statusKey, label) ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 RadioButton(
@@ -188,8 +201,9 @@ fun ContractsScreen(
                     OutlinedTextField(
                         value = auditorNotes,
                         onValueChange = { auditorNotes = it },
-                        label = { Text("Inspection & Audit Observations") },
+                        label = { Text("Notes") },
                         minLines = 2,
+                        shape = RoundedCornerShape(4.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -200,8 +214,9 @@ fun ContractsScreen(
                         viewModel.updateAnomalyStatus(alert, chosenStatus, auditorNotes)
                         alertToReview = null
                     },
+                    shape = RoundedCornerShape(4.dp),
                     modifier = Modifier.testTag("confirm_audit_review_btn")
-                ) { Text("Record Audit Decision") }
+                ) { Text("Decide") }
             },
             dismissButton = {
                 TextButton(onClick = { alertToReview = null }) { Text("Cancel") }
@@ -217,24 +232,25 @@ private fun FinancialAnomaliesTab(
 ) {
     LazyColumn(
         contentPadding = PaddingValues(14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.fillMaxSize()
     ) {
         item {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = WarningAmberContainer),
-                border = BorderStroke(1.dp, WarningAmber.copy(alpha = 0.5f)),
+            Surface(
+                color = WarningAmberContainer,
+                shape = RoundedCornerShape(4.dp),
+                border = BorderStroke(1.dp, WarningAmber.copy(alpha = 0.45f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(12.dp)
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                 ) {
-                    Icon(Icons.Default.Policy, contentDescription = null, tint = WarningAmber)
-                    Spacer(Modifier.width(10.dp))
+                    Icon(Icons.Default.Policy, contentDescription = null, tint = WarningAmber, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(8.dp))
                     Text(
-                        text = "Governance Policy: Rules-based anomalies are investigation leads only — never automatic findings of wrongdoing. Authorised human audit verification is mandatory.",
-                        style = MaterialTheme.typography.bodySmall,
+                        text = "Leads only · Human verification required.",
+                        style = MaterialTheme.typography.labelMedium,
                         color = Color(0xFF78350F)
                     )
                 }
@@ -242,65 +258,77 @@ private fun FinancialAnomaliesTab(
         }
 
         items(data.financialAlerts, key = { it.id }) { alert ->
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            val isHigh = alert.severity == "HIGH"
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                shape = RoundedCornerShape(4.dp),
                 border = BorderStroke(
-                    width = if (alert.severity == "HIGH") 1.5.dp else 1.dp,
-                    color = if (alert.severity == "HIGH") CriticalRed.copy(alpha = 0.6f) else MaterialTheme.colorScheme.outlineVariant
+                    width = 1.dp,
+                    color = if (isHigh) CriticalRed.copy(alpha = 0.55f) else MaterialTheme.colorScheme.outline
                 ),
-                shape = RoundedCornerShape(8.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("anomaly_card_${alert.alertCode}")
             ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Row(
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(alert.alertCode, style = MonoCodeStyle.copy(fontWeight = FontWeight.Bold), color = CriticalRed)
-                            Text("• ${alert.contractCode}", style = MonoCodeStyle, color = InfraBlue)
-                        }
-                        StatusBadge(alert.reviewStatus)
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = alert.flaggedMetric,
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = "${alert.contractorName} • ${alert.roadId}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = SlateMuted
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text(alert.reason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(Modifier.height(6.dp))
-                    Surface(
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        shape = RoundedCornerShape(6.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.padding(8.dp)) {
-                            Text("Evidence: ${alert.evidenceSummary}", style = MaterialTheme.typography.bodySmall)
-                            Text("Auditor Notes: ${alert.auditorNotes}", style = MaterialTheme.typography.bodySmall, color = InfraBlue)
-                        }
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    Button(
-                        onClick = { onReviewAlert(alert) },
-                        colors = ButtonDefaults.buttonColors(containerColor = DeepNavy),
+                Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+                    Box(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 44.dp)
-                            .testTag("review_anomaly_${alert.alertCode}")
-                    ) {
-                        Icon(Icons.Default.Gavel, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Inspect / Escalate / Update Review Status")
+                            .width(3.dp)
+                            .fillMaxHeight()
+                            .background(if (isHigh) CriticalRed else WarningAmber)
+                    )
+                    Column(modifier = Modifier.weight(1f).padding(12.dp)) {
+                        Row(
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(alert.alertCode, style = MonoCodeStyle.copy(fontWeight = FontWeight.Bold), color = CriticalRed)
+                                Text("· ${alert.contractCode}", style = MonoCodeStyle, color = InfraBlue)
+                            }
+                            StatusBadge(alert.reviewStatus)
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = alert.flaggedMetric,
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "${alert.contractorName} · ${alert.roadId}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = SlateMuted
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(alert.reason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(Modifier.height(6.dp))
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            shape = RoundedCornerShape(3.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(8.dp)) {
+                                Text(alert.evidenceSummary, style = MaterialTheme.typography.bodySmall)
+                                if (alert.auditorNotes.isNotBlank()) {
+                                    Text(alert.auditorNotes, style = MaterialTheme.typography.bodySmall, color = InfraBlue)
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Button(
+                            onClick = { onReviewAlert(alert) },
+                            shape = RoundedCornerShape(4.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = DeepNavy),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 42.dp)
+                                .testTag("review_anomaly_${alert.alertCode}")
+                        ) {
+                            Icon(Icons.Default.Gavel, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Review")
+                        }
                     }
                 }
             }
@@ -319,13 +347,13 @@ private fun ContractRegistryTab(
 
     LazyColumn(
         contentPadding = PaddingValues(14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.fillMaxSize()
     ) {
         item {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = DeepNavy),
-                shape = RoundedCornerShape(8.dp),
+            Surface(
+                color = DeepNavy,
+                shape = RoundedCornerShape(4.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -341,29 +369,29 @@ private fun ContractRegistryTab(
 
         items(data.contracts, key = { it.id }) { con ->
             val conAmendments = data.amendments.filter { it.contractId == con.id }
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                shape = RoundedCornerShape(8.dp),
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                shape = RoundedCornerShape(4.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(14.dp)) {
+                Column(modifier = Modifier.padding(12.dp)) {
                     Row(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("${con.contractCode} • ${con.roadId}", style = MonoCodeStyle.copy(fontWeight = FontWeight.Bold), color = InfraBlue)
+                        Text("${con.contractCode} · ${con.roadId}", style = MonoCodeStyle.copy(fontWeight = FontWeight.Bold), color = InfraBlue)
                         StatusBadge(con.status)
                     }
                     Spacer(Modifier.height(4.dp))
                     Text(con.projectName, style = MaterialTheme.typography.titleSmall)
-                    Text("${con.contractorName} • Tender ${con.tenderRef}", style = MaterialTheme.typography.bodySmall, color = SlateMuted)
+                    Text("${con.contractorName} · ${con.tenderRef}", style = MaterialTheme.typography.bodySmall, color = SlateMuted)
                     Spacer(Modifier.height(8.dp))
 
                     Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                         Text("Orig: ${IndianFormatters.formatInrCompact(con.originalAmountInr)}", style = MonoCodeStyle)
-                        Text("Rev: ${IndianFormatters.formatInrCompact(con.revisedAmountInr)}", style = MonoCodeStyle.copy(fontWeight = FontWeight.Bold), color = if (con.variancePct > 10) CriticalRed else DeepNavy)
+                        Text("Rev: ${IndianFormatters.formatInrCompact(con.revisedAmountInr)}", style = MonoCodeStyle.copy(fontWeight = FontWeight.Bold), color = if (con.variancePct > 10) CriticalRed else MaterialTheme.colorScheme.onSurface)
                         Text(
                             text = if (con.variancePct > 0) "+${"%.1f".format(con.variancePct)}%" else "0.0%",
                             style = MonoCodeStyle.copy(fontWeight = FontWeight.Bold),
@@ -374,7 +402,7 @@ private fun ContractRegistryTab(
                     Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                         Text("Billed: ${IndianFormatters.formatInrCompact(con.billedAmountInr)}", style = MaterialTheme.typography.bodySmall)
                         Text("Paid: ${IndianFormatters.formatInrCompact(con.paidAmountInr)}", style = MaterialTheme.typography.bodySmall, color = SuccessGreen)
-                        Text("Remaining: ${IndianFormatters.formatInrCompact(con.remainingBudgetInr)}", style = MaterialTheme.typography.bodySmall)
+                        Text("Left: ${IndianFormatters.formatInrCompact(con.remainingBudgetInr)}", style = MaterialTheme.typography.bodySmall)
                     }
 
                     Spacer(Modifier.height(6.dp))
@@ -382,10 +410,11 @@ private fun ContractRegistryTab(
                         progress = { (con.milestoneCompletionPct / 100f).coerceIn(0f, 1f) },
                         color = InfraBlue,
                         trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                        modifier = Modifier.fillMaxWidth().height(6.dp)
+                        modifier = Modifier.fillMaxWidth().height(5.dp)
                     )
+                    Spacer(Modifier.height(4.dp))
                     Text(
-                        "Milestone Verified: ${con.milestoneCompletionPct}% • Amendments: ${con.amendmentCount} • Retention: ${IndianFormatters.formatInrCompact(con.retentionAmountInr)}",
+                        "${con.milestoneCompletionPct}% verified · ${con.amendmentCount} rev · Ret ${IndianFormatters.formatInrCompact(con.retentionAmountInr)}",
                         style = MaterialTheme.typography.bodySmall,
                         color = SlateMuted
                     )
@@ -394,11 +423,11 @@ private fun ContractRegistryTab(
                         Spacer(Modifier.height(8.dp))
                         Surface(
                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
-                            shape = RoundedCornerShape(6.dp),
+                            shape = RoundedCornerShape(3.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(modifier = Modifier.padding(8.dp)) {
-                                Text("Immutable Revision History:", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                                Text("Revisions:", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                                 conAmendments.forEach { amd ->
                                     Text(
                                         "v${amd.versionNumber} (${amd.approvalDate}): ${IndianFormatters.formatInrCompact(amd.previousAmountInr)} → ${IndianFormatters.formatInrCompact(amd.revisedAmountInr)} — ${amd.reason}",
@@ -412,11 +441,13 @@ private fun ContractRegistryTab(
                     Spacer(Modifier.height(8.dp))
                     OutlinedButton(
                         onClick = { onAddAmendment(con) },
+                        shape = RoundedCornerShape(4.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                         modifier = Modifier.fillMaxWidth().testTag("amend_contract_${con.contractCode}")
                     ) {
                         Icon(Icons.Default.EditNote, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Log Contract Amendment")
+                        Text("Amend")
                     }
                 }
             }
@@ -431,46 +462,41 @@ private fun ContractorPerformanceTab(data: DigSafeWorkspaceData) {
 
     LazyColumn(
         contentPadding = PaddingValues(14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.fillMaxSize()
     ) {
         if (compareA != null && compareB != null) {
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.2.dp, InfraBlue.copy(alpha = 0.5f)),
-                    shape = RoundedCornerShape(8.dp),
+                Surface(
+                    color = MaterialTheme.colorScheme.surface,
+                    shape = RoundedCornerShape(4.dp),
+                    border = BorderStroke(1.dp, InfraBlue.copy(alpha = 0.6f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(modifier = Modifier.padding(14.dp)) {
-                        Text("Side-by-Side Verified Contractor Comparison", style = MaterialTheme.typography.titleSmall, color = InfraBlue)
-                        Text(
-                            "Computed strictly from verified project records (unverified citizen complaints never reduce official scores).",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = SlateMuted
-                        )
-                        Spacer(Modifier.height(10.dp))
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text("Compare", style = MaterialTheme.typography.titleSmall, color = InfraBlue)
+                        Spacer(Modifier.height(8.dp))
                         Row(modifier = Modifier.fillMaxWidth()) {
                             Text("Metric", style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1.2f))
                             Text(compareA!!.companyName.take(16), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                             Text(compareB!!.companyName.take(16), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                         }
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
-                        CompareRow("On-Time Rate", "${compareA!!.onTimeRatePct}%", "${compareB!!.onTimeRatePct}%")
-                        CompareRow("Restoration QC", "${compareA!!.restorationAcceptancePct}%", "${compareB!!.restorationAcceptancePct}%")
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                        CompareRow("On-Time", "${compareA!!.onTimeRatePct}%", "${compareB!!.onTimeRatePct}%")
+                        CompareRow("Restore QC", "${compareA!!.restorationAcceptancePct}%", "${compareB!!.restorationAcceptancePct}%")
                         CompareRow("Avg Delay", "${compareA!!.avgDelayDays}d", "${compareB!!.avgDelayDays}d")
-                        CompareRow("Insp. Failures", "${compareA!!.inspectionFailures}", "${compareB!!.inspectionFailures}")
-                        CompareRow("Docs Score", "${compareA!!.documentationScorePct}%", "${compareB!!.documentationScorePct}%")
+                        CompareRow("Failures", "${compareA!!.inspectionFailures}", "${compareB!!.inspectionFailures}")
+                        CompareRow("Docs", "${compareA!!.documentationScorePct}%", "${compareB!!.documentationScorePct}%")
                     }
                 }
             }
         }
 
         items(data.contractors, key = { it.id }) { c ->
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                shape = RoundedCornerShape(8.dp),
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                shape = RoundedCornerShape(4.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
@@ -481,23 +507,23 @@ private fun ContractorPerformanceTab(data: DigSafeWorkspaceData) {
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(c.companyName, style = MaterialTheme.typography.titleSmall)
-                            Text("GSTIN: ${c.gstin} • Reg: ${c.registrationNumber}", style = MonoCodeStyle.copy(fontSize = 10.sp), color = SlateMuted)
+                            Text("${c.gstin} · ${c.registrationNumber}", style = MonoCodeStyle.copy(fontSize = 10.sp), color = SlateMuted)
                         }
                         StatusBadge(c.verificationStatus)
                     }
-                    Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                        Text("On-Time: ${c.onTimeRatePct}%", style = MonoCodeStyle, color = if (c.onTimeRatePct >= 85) SuccessGreen else WarningAmber)
-                        Text("Restore QC: ${c.restorationAcceptancePct}%", style = MonoCodeStyle, color = InfraBlue)
-                        Text("Fails: ${c.inspectionFailures} • Rework: ${c.reworkCount}", style = MonoCodeStyle, color = if (c.inspectionFailures >= 3) CriticalRed else SlateInk)
-                    }
                     Spacer(Modifier.height(6.dp))
+                    Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                        Text("On-Time ${c.onTimeRatePct}%", style = MonoCodeStyle, color = if (c.onTimeRatePct >= 85) SuccessGreen else WarningAmber)
+                        Text("QC ${c.restorationAcceptancePct}%", style = MonoCodeStyle, color = InfraBlue)
+                        Text("Fails ${c.inspectionFailures} · Rwk ${c.reworkCount}", style = MonoCodeStyle, color = if (c.inspectionFailures >= 3) CriticalRed else MaterialTheme.colorScheme.onSurface)
+                    }
+                    Spacer(Modifier.height(4.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(onClick = { compareA = c }, contentPadding = PaddingValues(horizontal = 8.dp)) {
-                            Text("Compare A", style = MaterialTheme.typography.labelMedium)
+                            Text("Set A", style = MaterialTheme.typography.labelMedium)
                         }
                         TextButton(onClick = { compareB = c }, contentPadding = PaddingValues(horizontal = 8.dp)) {
-                            Text("Compare B", style = MaterialTheme.typography.labelMedium)
+                            Text("Set B", style = MaterialTheme.typography.labelMedium)
                         }
                     }
                 }

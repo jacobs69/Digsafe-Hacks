@@ -92,6 +92,28 @@ enum class CitizenIssueCategory(val label: String) {
     }
 }
 
+enum class RestorationStatus(val label: String) {
+    PENDING_INSPECTION("Pending Inspection"),
+    PASSED("Passed"),
+    DEFECTS_IDENTIFIED("Defects Identified"),
+    REWORK_REQUIRED("Rework Required"),
+    REINSPECTION_COMPLETED("Reinspection Completed");
+
+    val isVerifiedOutcome: Boolean
+        get() = this != PENDING_INSPECTION
+
+    companion object {
+        fun safeFrom(raw: String?): RestorationStatus = when (raw?.uppercase()) {
+            "PENDING", "PENDING_INSPECTION" -> PENDING_INSPECTION
+            "APPROVED", "PASSED" -> PASSED
+            "REJECTED", "DEFECTS_IDENTIFIED" -> DEFECTS_IDENTIFIED
+            "REWORK_REQUIRED" -> REWORK_REQUIRED
+            "REINSPECTION_COMPLETED" -> REINSPECTION_COMPLETED
+            else -> PENDING_INSPECTION
+        }
+    }
+}
+
 val EXECUTION_STAGES = listOf(
     "1. Contract Awarded",
     "2. Work Scheduled",
@@ -309,6 +331,8 @@ data class WorkProgressReport(
     val gpsTag: String = "",
     val reportDate: String = "",
     val evidenceTag: String = "",
+    val photoTag: String = "",
+    val photoBase64: String = "",
     val demoRecord: Boolean = true,
     @ServerTimestamp val createdAt: Timestamp? = null
 )
@@ -326,14 +350,30 @@ data class RestorationInspection(
     val inspectorName: String = "",
     val checklistCompleted: Int = 0,
     val checklistTotal: Int = 7,
-    val status: String = "PENDING",
+    val status: String = RestorationStatus.PENDING_INSPECTION.name,
     val defectsNotes: String = "",
     val inspectionDate: String = "",
     val aiObservationSummary: String = "",
+    val qualityScore: Int = 0,
+    val beforePhotoTag: String = "",
+    val duringPhotoTag: String = "",
+    val afterPhotoTag: String = "",
+    val surfaceCracks: String = "",
+    val unevenPatches: String = "",
+    val exposedDebris: String = "",
+    val missingFinishing: String = "",
+    val beforeAfterDiff: String = "",
+    val verifiedByHuman: Boolean = false,
     val demoRecord: Boolean = true,
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
-)
+) {
+    val statusEnum: RestorationStatus get() = RestorationStatus.safeFrom(status)
+    val photoCount: Int
+        get() = listOf(beforePhotoTag, duringPhotoTag, afterPhotoTag).count { it.isNotBlank() }
+    val isVerified: Boolean
+        get() = verifiedByHuman || statusEnum.isVerifiedOutcome
+}
 
 @Keep
 @IgnoreExtraProperties
@@ -370,6 +410,8 @@ data class CitizenReport(
     val status: String = "SUBMITTED",
     val authorityResponse: String = "",
     val submittedDate: String = "",
+    val photoTag: String = "",
+    val photoBase64: String = "",
     val demoRecord: Boolean = true,
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
@@ -456,6 +498,52 @@ data class WardReiMetric(
     val totalExcavations: Int,
     val totalKm: Double,
     val rei: Double
+)
+
+/**
+ * Derived strictly from verified human inspections (NEVER from unverified AI predictions).
+ */
+data class ContractorRestorationHistory(
+    val contractorName: String,
+    val verifiedCount: Int,
+    val passedCount: Int,
+    val defectsCount: Int,
+    val reworkCount: Int,
+    val reinspectedCount: Int,
+    val avgQualityScore: Int,
+    val passRatePct: Int
+)
+
+@Keep
+@IgnoreExtraProperties
+data class CitizenQualityRating(
+    @DocumentId val id: String = "",
+    val proposalId: String = "",
+    val proposalCode: String = "",
+    val projectName: String = "",
+    val roadId: String = "",
+    val roadName: String = "",
+    val tenderMaker: String = "",
+    val companyName: String = "",
+    val projectScore: Int = 0,
+    val tenderMakerScore: Int = 0,
+    val companyScore: Int = 0,
+    val comment: String = "",
+    val raterName: String = "",
+    val submittedDate: String = "",
+    val demoRecord: Boolean = true,
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null
+) {
+    val averageOutOfFive: Double
+        get() = (projectScore + tenderMakerScore + companyScore) / 3.0
+}
+
+data class CitizenEntityScoreSummary(
+    val entityName: String,
+    val entityType: String, // "COMPANY" or "TENDER_MAKER"
+    val ratingCount: Int,
+    val avgScoreOutOfFive: Double
 )
 
 // Indian Currency & IST Date Formatting Utilities

@@ -6,10 +6,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -18,13 +18,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.credentials.CredentialManager
 import com.example.R
 import com.example.data.UserRole
@@ -34,9 +41,11 @@ import com.example.ui.theme.*
 
 @Composable
 fun AuthScreen(
+    currentLanguage: AppLanguage = AppLanguage.EN,
     onAuthSuccess: (UserRole) -> Unit,
     onContinueAsGuest: () -> Unit
 ) {
+    val s = LocalAppStrings.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
@@ -50,7 +59,7 @@ fun AuthScreen(
             context = context,
             credentialManager = credentialManager,
             onAuthSuccess = { onAuthSuccess(selectedRole) },
-            onUnauthenticated = { /* Stay on clean landing screen */ },
+            onUnauthenticated = { },
             scope = scope
         )
     }
@@ -65,16 +74,26 @@ fun AuthScreen(
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
         ) {
-            // Clean Visual Hero Header
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(210.dp)
+                    .height(185.dp)
             ) {
+                val brightenMatrix = remember {
+                    ColorMatrix(
+                        floatArrayOf(
+                            1.38f, 0f, 0f, 0f, 18f,
+                            0f, 1.38f, 0f, 0f, 18f,
+                            0f, 0f, 1.42f, 0f, 22f,
+                            0f, 0f, 0f, 1f, 0f
+                        )
+                    )
+                }
                 Image(
                     painter = painterResource(id = R.drawable.img_city_command_hero_1797336895772),
-                    contentDescription = "Mumbai Western Line Underground Map",
+                    contentDescription = "Mumbai roads",
                     contentScale = ContentScale.Crop,
+                    colorFilter = ColorFilter.colorMatrix(brightenMatrix),
                     modifier = Modifier.fillMaxSize()
                 )
                 Box(
@@ -82,122 +101,178 @@ fun AuthScreen(
                         .fillMaxSize()
                         .background(
                             Brush.verticalGradient(
-                                listOf(
-                                    DeepNavyDark.copy(alpha = 0.2f),
-                                    DeepNavyDark.copy(alpha = 0.96f)
+                                colorStops = arrayOf(
+                                    0.0f to Color(0x18070709),
+                                    0.55f to Color(0x45070709),
+                                    0.85f to Color(0xB8070709),
+                                    1.0f to Color(0xF8070709)
                                 )
                             )
                         )
                 )
+
                 Column(
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier
                         .align(Alignment.BottomStart)
-                        .padding(horizontal = 24.dp, vertical = 18.dp)
+                        .padding(horizontal = 24.dp, vertical = 22.dp)
                 ) {
-                    Surface(
-                        color = Color(0xFF0EA5E9).copy(alpha = 0.18f),
-                        border = BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.45f)),
-                        shape = RoundedCornerShape(50)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(7.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(0xFF38BDF8))
-                            )
-                            Spacer(Modifier.width(6.dp))
+                    val isEnglish = currentLanguage == AppLanguage.EN
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_digsafe_logo),
+                            contentDescription = "DIGSAFE",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        if (isEnglish) {
                             Text(
-                                text = "Mumbai Western Line",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Color(0xFFBAE6FD)
+                                text = buildAnnotatedString {
+                                    withStyle(
+                                        SpanStyle(
+                                            color = Color.White,
+                                            fontWeight = FontWeight.ExtraBold
+                                        )
+                                    ) {
+                                        append("DIG")
+                                    }
+                                    withStyle(
+                                        SpanStyle(
+                                            color = BentoVolt,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    ) {
+                                        append("SAFE")
+                                    }
+                                },
+                                style = MaterialTheme.typography.displaySmall,
+                                fontSize = 32.sp,
+                                letterSpacing = 1.5.sp,
+                                maxLines = 1
+                            )
+                        } else {
+                            Text(
+                                text = s.appName,
+                                fontSize = 30.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color.White,
+                                maxLines = 1
                             )
                         }
                     }
-                    Spacer(Modifier.height(10.dp))
-                    Text(
-                        text = "DigSafe",
-                        style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
-                        color = Color.White
+
+                    Box(
+                        modifier = Modifier
+                            .width(44.dp)
+                            .height(3.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(BentoVolt)
                     )
+
                     Text(
-                        text = "One Road. One Plan. One Dig.",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Color(0xFF94A3B8)
+                        text = if (isEnglish) "ONE ROAD  •  ONE PLAN  •  ONE DIG" else s.tagline,
+                        fontSize = if (isEnglish) 11.sp else 13.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = if (isEnglish) 1.5.sp else 0.sp,
+                        color = Color(0xFFD6E2EA),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
 
-            // Clean Role Picker + Actions
             Column(
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 14.dp)
+                    .padding(horizontal = 24.dp, vertical = 16.dp)
             ) {
                 Text(
-                    text = "Choose how you want to sign in",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = Color(0xFFCBD5E1)
+                    text = s.chooseSignInMethod.uppercase(),
+                    style = MonoCodeStyle.copy(letterSpacing = 0.8.sp),
+                    color = Color(0xFF8B98A5)
                 )
 
-                RoleLoginTile(
-                    title = "Citizen",
-                    subtitle = "Live pipeline map, closures & report issues",
-                    icon = Icons.Default.People,
-                    accent = Color(0xFF2DD4BF),
-                    selected = selectedRole == UserRole.CITIZEN,
-                    tag = "login_role_citizen",
-                    onClick = { selectedRole = UserRole.CITIZEN }
-                )
-
-                RoleLoginTile(
-                    title = "Utility Company",
-                    subtitle = "Submit pre-plan docs & propose pipeline work",
-                    icon = Icons.Default.ElectricalServices,
-                    accent = Color(0xFF60A5FA),
-                    selected = selectedRole == UserRole.UTILITY_COMPANY,
-                    tag = "login_role_company",
-                    onClick = { selectedRole = UserRole.UTILITY_COMPANY }
-                )
-
-                RoleLoginTile(
-                    title = "BMC Official",
-                    subtitle = "Review docs, sync overlaps & post to citizens",
-                    icon = Icons.Default.AccountBalance,
-                    accent = Color(0xFFFBBF24),
-                    selected = selectedRole == UserRole.MUNICIPAL_AUTHORITY,
-                    tag = "login_role_bmc",
-                    onClick = { selectedRole = UserRole.MUNICIPAL_AUTHORITY }
-                )
-
-                if (errorMessage != null) {
-                    Surface(
-                        color = CriticalRedContainer,
-                        shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(12.dp)
-                        ) {
-                            Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = CriticalRed, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                text = errorMessage ?: "",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = CriticalRed
-                            )
-                        }
+                Surface(
+                    color = Color(0xFF121216),
+                    border = BorderStroke(1.dp, Color(0xFF26262F)),
+                    shape = RoundedCornerShape(22.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column {
+                        RoleLoginRow(
+                            title = s.roleCitizen,
+                            subtitle = s.roleCitizenSub,
+                            icon = Icons.Default.People,
+                            accent = BentoGreen,
+                            selected = selectedRole == UserRole.CITIZEN,
+                            tag = "login_role_citizen",
+                            onClick = { selectedRole = UserRole.CITIZEN }
+                        )
+                        HorizontalDivider(color = Color(0xFF1E1E26))
+                        RoleLoginRow(
+                            title = s.roleCompany,
+                            subtitle = s.roleCompanySub,
+                            icon = Icons.Default.ElectricalServices,
+                            accent = BentoSky,
+                            selected = selectedRole == UserRole.UTILITY_COMPANY,
+                            tag = "login_role_company",
+                            onClick = { selectedRole = UserRole.UTILITY_COMPANY }
+                        )
+                        HorizontalDivider(color = Color(0xFF1E1E26))
+                        RoleLoginRow(
+                            title = s.roleBmc,
+                            subtitle = s.roleBmcSub,
+                            icon = Icons.Default.AccountBalance,
+                            accent = BentoVolt,
+                            selected = selectedRole == UserRole.MUNICIPAL_AUTHORITY,
+                            tag = "login_role_bmc",
+                            onClick = { selectedRole = UserRole.MUNICIPAL_AUTHORITY }
+                        )
+                        HorizontalDivider(color = Color(0xFF1E1E26))
+                        RoleLoginRow(
+                            title = s.roleAuditor,
+                            subtitle = s.roleAuditorSub,
+                            icon = Icons.Default.FactCheck,
+                            accent = BentoVolt,
+                            selected = selectedRole == UserRole.AUDITOR,
+                            tag = "login_role_auditor",
+                            onClick = { selectedRole = UserRole.AUDITOR }
+                        )
+                        HorizontalDivider(color = Color(0xFF1E1E26))
+                        RoleLoginRow(
+                            title = s.roleTraffic,
+                            subtitle = s.roleTrafficSub,
+                            icon = Icons.Default.Traffic,
+                            accent = BentoPink,
+                            selected = selectedRole == UserRole.TRAFFIC_AUTHORITY,
+                            tag = "login_role_traffic",
+                            onClick = { selectedRole = UserRole.TRAFFIC_AUTHORITY }
+                        )
                     }
                 }
 
-                Spacer(Modifier.height(4.dp))
+                if (errorMessage != null) {
+                    Surface(
+                        color = Color(0xFF4A1818),
+                        border = BorderStroke(1.dp, Color(0xFF991B1B)),
+                        shape = RoundedCornerShape(4.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = errorMessage ?: "",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color(0xFFFCA5A5),
+                            modifier = Modifier.padding(10.dp)
+                        )
+                    }
+                }
 
-                // Primary Google Sign-In CTA
+                Spacer(Modifier.height(6.dp))
+
                 Button(
                     onClick = {
                         errorMessage = null
@@ -219,63 +294,64 @@ fun AuthScreen(
                     },
                     enabled = !isLoading,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = InfraBlue,
-                        contentColor = Color.White
+                        containerColor = BentoWhite,
+                        contentColor = BentoInk
                     ),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(50),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(54.dp)
+                        .heightIn(min = 54.dp)
                         .testTag("google_sign_in_button")
                 ) {
                     if (isLoading) {
                         CircularProgressIndicator(
-                            color = Color.White,
+                            color = BentoInk,
                             strokeWidth = 2.dp,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.width(10.dp))
-                        Text("Signing in...")
+                        Text(s.signingIn, color = BentoInk, fontWeight = FontWeight.Bold)
                     } else {
-                        Icon(Icons.Default.Login, contentDescription = null, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(10.dp))
+                        Icon(Icons.AutoMirrored.Filled.Login, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
                         val roleName = when (selectedRole) {
-                            UserRole.CITIZEN -> "Citizen"
-                            UserRole.UTILITY_COMPANY -> "Utility Company"
-                            else -> "BMC Official"
+                            UserRole.CITIZEN -> s.roleCitizen
+                            UserRole.UTILITY_COMPANY -> s.roleCompany
+                            UserRole.AUDITOR -> s.roleAuditor
+                            UserRole.TRAFFIC_AUTHORITY -> s.roleTraffic
+                            else -> s.roleBmc
                         }
                         Text(
-                            text = "Sign in with Google as $roleName",
-                            style = MaterialTheme.typography.titleSmall
+                            text = "${s.signInWithGoogleAs} $roleName",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
 
-                // Clean Guest Mode CTA
                 OutlinedButton(
                     onClick = onContinueAsGuest,
                     enabled = !isLoading,
-                    border = BorderStroke(1.dp, Color(0xFF334155)),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFE2E8F0)),
-                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, Color(0xFF2D2D38)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFE4E4EC)),
+                    shape = RoundedCornerShape(50),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(50.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("guest_mode_button")
                 ) {
-                    Icon(Icons.Default.Explore, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.Map, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Explore Map as Guest", style = MaterialTheme.typography.titleSmall)
+                    Text(s.exploreAsGuest, style = MaterialTheme.typography.titleSmall, maxLines = 1)
                 }
-
-                Spacer(Modifier.height(8.dp))
             }
         }
     }
 }
 
 @Composable
-private fun RoleLoginTile(
+private fun RoleLoginRow(
     title: String,
     subtitle: String,
     icon: ImageVector,
@@ -284,55 +360,53 @@ private fun RoleLoginTile(
     tag: String,
     onClick: () -> Unit
 ) {
-    Surface(
-        color = if (selected) Color(0xFF162C47) else DeepNavy,
-        border = BorderStroke(
-            width = if (selected) 1.5.dp else 1.dp,
-            color = if (selected) accent else Color(0xFF233A57)
-        ),
-        shape = RoundedCornerShape(12.dp),
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .background(if (selected) Color(0xFF192A34) else Color.Transparent)
             .clickable(onClick = onClick)
+            .padding(vertical = 10.dp, horizontal = 12.dp)
+            .heightIn(min = 48.dp)
             .testTag(tag)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 13.dp)
-        ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(accent.copy(alpha = 0.16f))
-            ) {
-                Icon(icon, contentDescription = title, tint = accent, modifier = Modifier.size(22.dp))
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = Color.White
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFF94A3B8)
-                )
-            }
-            if (selected) {
-                Icon(
-                    imageVector = Icons.Default.CheckCircle,
-                    contentDescription = "Selected",
-                    tint = accent,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
+                .width(3.dp)
+                .height(30.dp)
+                .background(if (selected) accent else Color.Transparent)
+        )
+        Spacer(Modifier.width(12.dp))
+        Icon(
+            imageVector = icon,
+            contentDescription = title,
+            tint = if (selected) accent else Color(0xFF7B8B97),
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = if (selected) Color.White else Color(0xFFCBD5DC),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = Color(0xFF7E8E9A),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        if (selected) {
+            Icon(
+                imageVector = Icons.Default.Check,
+                contentDescription = "Selected",
+                tint = accent,
+                modifier = Modifier.size(18.dp)
+            )
         }
     }
 }

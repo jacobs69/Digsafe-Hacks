@@ -23,15 +23,16 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.*
+import com.example.ui.components.NotificationPlanCard
 import com.example.ui.components.StatusBadge
 import com.example.ui.theme.*
 import com.example.viewmodel.*
 
 private val QUICK_INTELLIGENCE_PROMPTS = listOf(
-    "Which Western Line roads have overlapping plans?",
-    "Show upcoming work on Bandra S.V. Road (WL-ROAD-01)",
-    "Any billing gaps or audit alerts?",
-    "Which roads are ready for reopening?"
+    "Overlaps?",
+    "Bandra S.V. Rd?",
+    "Central / Harbour?",
+    "Ready to reopen?"
 )
 
 private val SAMPLE_TENDER_BOQ = """
@@ -51,10 +52,17 @@ fun IntelligenceAndGovernanceScreen(
     onAskIntelligence: (String) -> Unit,
     onAnalyzeTender: (String) -> Unit,
     onMarkNotificationRead: (String) -> Unit,
+    onOpenRoadOnMap: (RoadSegment) -> Unit = {},
+    isCitizen: Boolean = data.activeRole == UserRole.CITIZEN,
     initialTab: Int = 0,
     modifier: Modifier = Modifier
 ) {
-    var selectedTab by remember(initialTab) { mutableIntStateOf(initialTab) }
+    val maxTabIndex = if (isCitizen) 1 else 2
+    var selectedTab by remember(initialTab, isCitizen) { mutableIntStateOf(initialTab.coerceIn(0, maxTabIndex)) }
+    val visibleNotifs = remember(data.notifications, isCitizen) {
+        if (isCitizen) data.notifications.filter { it.category != "ANOMALY" } else data.notifications
+    }
+    val visibleUnread = visibleNotifs.count { !it.read }
 
     Column(
         modifier = modifier
@@ -68,21 +76,23 @@ fun IntelligenceAndGovernanceScreen(
             Tab(
                 selected = selectedTab == 0,
                 onClick = { selectedTab = 0 },
-                text = { Text("DigSafe AI") },
+                text = { Text("Assistant", maxLines = 1) },
                 modifier = Modifier.testTag("gov_tab_ai")
             )
             Tab(
                 selected = selectedTab == 1,
                 onClick = { selectedTab = 1 },
-                text = { Text("Alerts (${data.unreadNotifications})") },
+                text = { Text(if (isCitizen) "Updates ($visibleUnread)" else "Alerts ($visibleUnread)", maxLines = 1) },
                 modifier = Modifier.testTag("gov_tab_notifications")
             )
-            Tab(
-                selected = selectedTab == 2,
-                onClick = { selectedTab = 2 },
-                text = { Text("Audit Log (${data.auditLogs.size})") },
-                modifier = Modifier.testTag("gov_tab_audit")
-            )
+            if (!isCitizen) {
+                Tab(
+                    selected = selectedTab == 2,
+                    onClick = { selectedTab = 2 },
+                    text = { Text("Audit (${data.auditLogs.size})", maxLines = 1) },
+                    modifier = Modifier.testTag("gov_tab_audit")
+                )
+            }
         }
 
         when (selectedTab) {
@@ -95,13 +105,15 @@ fun IntelligenceAndGovernanceScreen(
             )
 
             1 -> NotificationsTab(
-                notifications = data.notifications,
-                onMarkRead = onMarkNotificationRead
+                data = data,
+                notifications = visibleNotifs,
+                onMarkRead = onMarkNotificationRead,
+                onOpenRoadOnMap = onOpenRoadOnMap
             )
 
-            2 -> AuditLogsTab(
-                auditLogs = data.auditLogs
-            )
+            2 -> if (!isCitizen) {
+                AuditLogsTab(auditLogs = data.auditLogs)
+            }
         }
     }
 }
@@ -122,61 +134,62 @@ private fun DigSafeIntelligenceTab(
 
     Column(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
         ) {
             // AI Governance Header Card
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = DeepNavy),
-                    shape = RoundedCornerShape(10.dp),
+                val isDark = LocalIsDarkTheme.current
+                Surface(
+                    color = if (isDark) BentoVolt else DeepNavy,
+                    shape = RoundedCornerShape(22.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(modifier = Modifier.padding(14.dp)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
                                     Icons.Default.AutoAwesome,
                                     contentDescription = null,
-                                    tint = Color(0xFF38BDF8),
-                                    modifier = Modifier.size(20.dp)
+                                    tint = if (isDark) BentoInk else BentoVolt,
+                                    modifier = Modifier.size(18.dp)
                                 )
-                                Spacer(Modifier.width(8.dp))
+                                Spacer(Modifier.width(6.dp))
                                 Text(
-                                    text = "DIGSAFE Intelligence",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = Color.White
+                                    text = "Assistant",
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = if (isDark) BentoInk else Color.White
                                 )
                             }
-                            FilledTonalButton(
-                                onClick = { showTenderExtractor = !showTenderExtractor },
-                                colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = Color(0xFF1E3A5F),
-                                    contentColor = Color.White
-                                ),
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                modifier = Modifier
-                                    .heightIn(min = 36.dp)
-                                    .testTag("toggle_tender_extractor_btn")
-                            ) {
-                                Icon(Icons.Default.Description, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text(if (showTenderExtractor) "Hide Tender JSON" else "Tender Extractor")
-                            }
+                            Text(
+                                text = "Live project data",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (isDark) BentoInk.copy(alpha = 0.72f) else Color(0xFFD0D4DC)
+                            )
                         }
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = "Grounded exclusively in your live Mumbai Firestore records. AI assists governance analysis only — human authority approval is always required.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color(0xFFCBD5E1)
-                        )
+                        FilledTonalButton(
+                            onClick = { showTenderExtractor = !showTenderExtractor },
+                            shape = RoundedCornerShape(50),
+                            colors = ButtonDefaults.filledTonalButtonColors(
+                                containerColor = if (isDark) BentoInk else BentoWhite,
+                                contentColor = if (isDark) BentoWhite else BentoInk
+                            ),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                            modifier = Modifier
+                                .heightIn(min = 40.dp)
+                                .testTag("toggle_tender_extractor_btn")
+                        ) {
+                            Icon(Icons.Default.Description, contentDescription = null, modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.width(5.dp))
+                            Text(if (showTenderExtractor) "Hide" else "Tender", fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
@@ -184,35 +197,67 @@ private fun DigSafeIntelligenceTab(
             // Optional Structured Tender / Contract JSON Extractor
             if (showTenderExtractor) {
                 item {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = BorderStroke(1.dp, InfraBlue.copy(alpha = 0.4f)),
-                        shape = RoundedCornerShape(10.dp),
+                    Surface(
+                        color = MaterialTheme.colorScheme.surface,
+                        shape = RoundedCornerShape(20.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier.padding(14.dp)
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.padding(12.dp)
                         ) {
-                            Text(
-                                text = "Structured Tender / Contract JSON Analyzer",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = DeepNavy
-                            )
+                            Row(
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = "Tender Parser",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    TextButton(
+                                        onClick = { tenderText = "" },
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                        modifier = Modifier.heightIn(min = 32.dp)
+                                    ) {
+                                        Text("Clear", style = MaterialTheme.typography.labelSmall)
+                                    }
+                                    TextButton(
+                                        onClick = { tenderText = SAMPLE_TENDER_BOQ },
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                        modifier = Modifier.heightIn(min = 32.dp)
+                                    ) {
+                                        Text("Sample", style = MaterialTheme.typography.labelSmall)
+                                    }
+                                }
+                            }
                             OutlinedTextField(
                                 value = tenderText,
                                 onValueChange = { tenderText = it },
-                                label = { Text("Paste municipal tender / BOQ / work order text") },
+                                label = { Text("Paste tender / BOQ") },
+                                placeholder = { Text("Paste tender reference, value, quantities & compliance docs...") },
                                 minLines = 4,
                                 maxLines = 7,
+                                shape = RoundedCornerShape(4.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("tender_text_input")
                             )
+                            val canExtract = tenderText.trim().length >= 15 && tenderAiState !is TenderAiState.Loading
+                            val isDark = LocalIsDarkTheme.current
                             Button(
                                 onClick = { onAnalyzeTender(tenderText) },
-                                enabled = tenderAiState !is TenderAiState.Loading,
-                                colors = ButtonDefaults.buttonColors(containerColor = InfraBlue),
+                                enabled = canExtract,
+                                shape = RoundedCornerShape(4.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if (isDark) Color(0xFF0284C7) else InfraBlue,
+                                    contentColor = Color.White,
+                                    disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                    disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                ),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .heightIn(min = 48.dp)
@@ -222,14 +267,14 @@ private fun DigSafeIntelligenceTab(
                                     CircularProgressIndicator(
                                         color = Color.White,
                                         strokeWidth = 2.dp,
-                                        modifier = Modifier.size(18.dp)
+                                        modifier = Modifier.size(16.dp)
                                     )
                                     Spacer(Modifier.width(8.dp))
-                                    Text("Extracting Structured JSON...")
+                                    Text("Parsing...", color = Color.White)
                                 } else {
-                                    Icon(Icons.Default.DataObject, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Default.DataObject, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text("Extract Structured Contract JSON")
+                                    Text("Extract JSON", fontWeight = FontWeight.SemiBold)
                                 }
                             }
 
@@ -244,42 +289,42 @@ private fun DigSafeIntelligenceTab(
                                 is TenderAiState.Success -> {
                                     val r = tenderAiState.result
                                     Surface(
-                                        color = GovSurfaceVariant,
-                                        shape = RoundedCornerShape(8.dp),
+                                        color = MaterialTheme.colorScheme.surfaceVariant,
+                                        shape = RoundedCornerShape(3.dp),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Column(
-                                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                                            modifier = Modifier.padding(12.dp)
+                                            verticalArrangement = Arrangement.spacedBy(5.dp),
+                                            modifier = Modifier.padding(10.dp)
                                         ) {
-                                            Text(r.documentTitle, style = MaterialTheme.typography.titleSmall, color = DeepNavy)
+                                            Text(r.documentTitle, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
                                             Text(
-                                                text = "Estimated Value: ${r.estimatedValueInr}",
+                                                text = r.estimatedValueInr,
                                                 style = MonoCodeStyle.copy(fontWeight = FontWeight.Bold),
                                                 color = SuccessGreen
                                             )
                                             if (r.workQuantities.isNotEmpty()) {
-                                                Text("Work Quantities:", style = MaterialTheme.typography.labelMedium, color = DeepNavy)
+                                                Text("Quantities", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
                                                 r.workQuantities.forEach { q ->
                                                     Text("• $q", style = MaterialTheme.typography.bodySmall)
                                                 }
                                             }
                                             if (r.missingDocuments.isNotEmpty()) {
-                                                Text("Missing Compliance Documents:", style = MaterialTheme.typography.labelMedium, color = CriticalRed)
+                                                Text("Missing", style = MaterialTheme.typography.labelMedium, color = CriticalRed)
                                                 r.missingDocuments.forEach { doc ->
                                                     Text("• $doc", style = MaterialTheme.typography.bodySmall, color = CriticalRed)
                                                 }
                                             }
                                             if (r.inspectionChecklist.isNotEmpty()) {
-                                                Text("Suggested Site Inspection Checklist:", style = MaterialTheme.typography.labelMedium, color = TealAccent)
+                                                Text("Checks", style = MaterialTheme.typography.labelMedium, color = TealAccent)
                                                 r.inspectionChecklist.forEach { item ->
                                                     Text("✓ $item", style = MaterialTheme.typography.bodySmall)
                                                 }
                                             }
                                             Text(
-                                                text = "Observation: ${r.riskObservations}",
+                                                text = r.riskObservations,
                                                 style = MaterialTheme.typography.bodySmall,
-                                                color = SlateInk
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                         }
                                     }
@@ -293,14 +338,8 @@ private fun DigSafeIntelligenceTab(
 
             // Quick Governance Query Chips
             item {
-                Text(
-                    text = "Quick Governance Queries",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.height(6.dp))
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState())
@@ -308,9 +347,10 @@ private fun DigSafeIntelligenceTab(
                     QUICK_INTELLIGENCE_PROMPTS.forEachIndexed { idx, prompt ->
                         AssistChip(
                             onClick = { if (!isGenerating) onAskIntelligence(prompt) },
+                            shape = RoundedCornerShape(4.dp),
                             label = { Text(prompt, style = MaterialTheme.typography.labelMedium) },
                             leadingIcon = {
-                                Icon(Icons.Default.Bolt, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Icon(Icons.Default.Bolt, contentDescription = null, modifier = Modifier.size(14.dp))
                             },
                             modifier = Modifier.testTag("ai_quick_prompt_$idx")
                         )
@@ -321,24 +361,18 @@ private fun DigSafeIntelligenceTab(
             // Empty Welcome Hint
             if (chatHistory.isEmpty() && aiChatState is AiStreamState.Idle) {
                 item {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    Surface(
+                        color = MaterialTheme.colorScheme.surface,
+                        shape = RoundedCornerShape(4.dp),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Text(
-                                text = "Ask about live Mumbai roadwork data",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = DeepNavy
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = "Tap any quick query above or type a question. DIGSAFE Intelligence reads all 30 corridors, active conflicts, financial alerts, contracts, and pending inspections directly from your Firestore workspace.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                        Text(
+                            text = "Ask anything in your own words — e.g. \"show me details about Bandra road\". DigSafe detects key words automatically.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(14.dp)
+                        )
                     }
                 }
             }
@@ -352,24 +386,25 @@ private fun DigSafeIntelligenceTab(
             when (aiChatState) {
                 is AiStreamState.Loading -> {
                     item {
-                        Card(
-                            colors = CardDefaults.cardColors(containerColor = InfraBlueLight),
+                        Surface(
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            shape = RoundedCornerShape(4.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(14.dp)
+                                modifier = Modifier.padding(12.dp)
                             ) {
                                 CircularProgressIndicator(
                                     strokeWidth = 2.dp,
-                                    modifier = Modifier.size(18.dp),
-                                    color = InfraBlue
+                                    modifier = Modifier.size(16.dp),
+                                    color = MaterialTheme.colorScheme.primary
                                 )
                                 Spacer(Modifier.width(10.dp))
                                 Text(
-                                    text = "Analyzing verified Firestore platform records...",
+                                    text = "Reading live records...",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = DeepNavy
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
                             }
                         }
@@ -381,7 +416,7 @@ private fun DigSafeIntelligenceTab(
                             turn = ChatTurn(
                                 isUser = false,
                                 text = aiChatState.text,
-                                timestamp = "Streaming live..."
+                                timestamp = "Live"
                             )
                         )
                     }
@@ -390,14 +425,15 @@ private fun DigSafeIntelligenceTab(
                     item {
                         Surface(
                             color = CriticalRedContainer,
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(4.dp),
+                            border = BorderStroke(1.dp, CriticalRed.copy(alpha = 0.4f)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.padding(12.dp)
                             ) {
-                                Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = CriticalRed)
+                                Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = CriticalRed, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
                                 Text(
                                     text = aiChatState.message,
@@ -415,7 +451,6 @@ private fun DigSafeIntelligenceTab(
         // Bottom Query Input Bar
         Surface(
             color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 3.dp,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -428,9 +463,9 @@ private fun DigSafeIntelligenceTab(
                 OutlinedTextField(
                     value = queryInput,
                     onValueChange = { queryInput = it },
-                    placeholder = { Text("Ask DIGSAFE Intelligence...") },
+                    placeholder = { Text("Ask DigSafe...") },
                     singleLine = true,
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(4.dp),
                     modifier = Modifier
                         .weight(1f)
                         .testTag("ai_chat_input")
@@ -444,6 +479,7 @@ private fun DigSafeIntelligenceTab(
                         }
                     },
                     enabled = queryInput.isNotBlank() && !isGenerating,
+                    shape = RoundedCornerShape(4.dp),
                     colors = IconButtonDefaults.filledIconButtonColors(
                         containerColor = InfraBlue,
                         contentColor = Color.White
@@ -452,7 +488,7 @@ private fun DigSafeIntelligenceTab(
                         .size(48.dp)
                         .testTag("ai_chat_send_btn")
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send query")
+                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send")
                 }
             }
         }
@@ -461,14 +497,17 @@ private fun DigSafeIntelligenceTab(
 
 @Composable
 private fun ChatBubble(turn: ChatTurn) {
-    val bgColor = if (turn.isUser) DeepNavy else MaterialTheme.colorScheme.surface
+    val isDark = LocalIsDarkTheme.current
+    val bgColor = if (turn.isUser) {
+        if (isDark) Color(0xFF1A1F2B) else DeepNavy
+    } else MaterialTheme.colorScheme.surface
     val textColor = if (turn.isUser) Color.White else MaterialTheme.colorScheme.onSurface
     val border = if (turn.isUser) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
 
-    Card(
-        colors = CardDefaults.cardColors(containerColor = bgColor),
+    Surface(
+        color = bgColor,
+        shape = RoundedCornerShape(14.dp),
         border = border,
-        shape = RoundedCornerShape(10.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
@@ -477,16 +516,63 @@ private fun ChatBubble(turn: ChatTurn) {
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(
-                    text = if (turn.isUser) "Governance Officer" else "DIGSAFE Intelligence (Gemini)",
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                    color = if (turn.isUser) Color(0xFF93C5FD) else InfraBlue
-                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = if (turn.isUser) "You" else "DigSafe AI",
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                        color = if (turn.isUser) Color(0xFF93C5FD) else if (isDark) BentoVolt else InfraBlue
+                    )
+                    if (!turn.isUser && turn.sourceLabel.isNotBlank()) {
+                        Surface(
+                            color = if (isDark) BentoVolt.copy(alpha = 0.16f) else InfraBlue.copy(alpha = 0.10f),
+                            shape = RoundedCornerShape(50)
+                        ) {
+                            Text(
+                                text = turn.sourceLabel,
+                                style = MonoCodeStyle.copy(fontWeight = FontWeight.SemiBold),
+                                color = if (isDark) BentoVolt else InfraBlue,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+                }
                 Text(
                     text = turn.timestamp,
                     style = MaterialTheme.typography.labelSmall,
                     color = if (turn.isUser) Color(0xFF94A3B8) else MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+            if (!turn.isUser && turn.matchedKeywords.isNotEmpty()) {
+                Spacer(Modifier.height(6.dp))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.horizontalScroll(rememberScrollState())
+                ) {
+                    turn.matchedKeywords.forEach { kw ->
+                        Surface(
+                            color = if (isDark) BentoVolt else DeepNavy,
+                            shape = RoundedCornerShape(50)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.Search,
+                                    contentDescription = null,
+                                    tint = if (isDark) BentoInk else BentoVolt,
+                                    modifier = Modifier.size(12.dp)
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    text = kw,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = if (isDark) BentoInk else Color.White
+                                )
+                            }
+                        }
+                    }
+                }
             }
             Spacer(Modifier.height(6.dp))
             Text(
@@ -500,9 +586,12 @@ private fun ChatBubble(turn: ChatTurn) {
 
 @Composable
 private fun NotificationsTab(
+    data: DigSafeWorkspaceData,
     notifications: List<AppNotification>,
-    onMarkRead: (String) -> Unit
+    onMarkRead: (String) -> Unit,
+    onOpenRoadOnMap: (RoadSegment) -> Unit
 ) {
+    var expandedId by remember { mutableStateOf<String?>(null) }
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -511,68 +600,33 @@ private fun NotificationsTab(
         if (notifications.isEmpty()) {
             item {
                 Text(
-                    text = "No platform notifications yet.",
+                    text = "No BMC plan notifications yet.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         } else {
             items(notifications, key = { it.id }) { notif ->
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (!notif.read) InfraBlueLight.copy(alpha = 0.45f) else MaterialTheme.colorScheme.surface
-                    ),
-                    border = BorderStroke(
-                        width = 1.dp,
-                        color = if (!notif.read) InfraBlue.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outlineVariant
-                    ),
-                    shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { if (!notif.read) onMarkRead(notif.id) }
-                        .testTag("notification_item_${notif.id}")
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.Top,
-                        modifier = Modifier.padding(14.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .padding(top = 4.dp)
-                                .size(10.dp)
-                                .clip(CircleShape)
-                                .background(if (!notif.read) InfraBlue else Color.Transparent)
-                        )
-                        Spacer(Modifier.width(10.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Row(
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(
-                                    text = notif.title,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = DeepNavy,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                StatusBadge(notif.category)
-                            }
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = notif.message,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                text = "${notif.entityRef} • ${notif.timestampLabel}",
-                                style = MonoCodeStyle,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
+                val matchedProposal = data.proposals.firstOrNull {
+                    it.proposalCode.equals(notif.entityRef, ignoreCase = true) ||
+                        it.roadId.equals(notif.entityRef, ignoreCase = true) ||
+                        it.id.equals(notif.entityRef, ignoreCase = true)
                 }
+                val matchedRoad = matchedProposal?.let { p ->
+                    data.roads.firstOrNull { it.roadCode == p.roadId }
+                } ?: data.roads.firstOrNull { it.roadCode.equals(notif.entityRef, ignoreCase = true) }
+
+                NotificationPlanCard(
+                    notif = notif,
+                    matchedProposal = matchedProposal,
+                    matchedRoad = matchedRoad,
+                    isExpanded = expandedId == notif.id,
+                    onTap = {
+                        if (!notif.read) onMarkRead(notif.id)
+                        expandedId = if (expandedId == notif.id) null else notif.id
+                    },
+                    onViewOnMap = onOpenRoadOnMap
+                )
             }
         }
     }
@@ -589,33 +643,34 @@ private fun AuditLogsTab(
     ) {
         item {
             Surface(
-                color = GovSurfaceVariant,
-                shape = RoundedCornerShape(8.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                shape = RoundedCornerShape(4.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(12.dp)
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                 ) {
-                    Icon(Icons.Default.Lock, contentDescription = null, tint = DeepNavy, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = "Immutable Governance Audit Trail — Records cannot be edited or deleted once written to Firestore.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = SlateInk
+                        text = "Immutable audit log",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
         }
 
         items(auditLogs, key = { it.id }) { log ->
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                shape = RoundedCornerShape(8.dp),
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                shape = RoundedCornerShape(20.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(14.dp)) {
+                Column(modifier = Modifier.padding(12.dp)) {
                     Row(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
@@ -624,40 +679,41 @@ private fun AuditLogsTab(
                         Text(
                             text = log.action.replace("_", " "),
                             style = MaterialTheme.typography.titleSmall,
-                            color = DeepNavy
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f).padding(end = 6.dp)
                         )
                         StatusBadge(log.entityRef)
                     }
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(3.dp))
                     Text(
-                        text = "${log.actorRole.replace("_", " ")} • ${log.organisation}",
+                        text = "${log.actorRole.replace("_", " ")} · ${log.organisation}",
                         style = MaterialTheme.typography.labelMedium,
-                        color = InfraBlue
+                        color = MaterialTheme.colorScheme.primary
                     )
                     if (log.previousValue.isNotBlank() || log.newValue.isNotBlank()) {
                         Spacer(Modifier.height(6.dp))
                         Surface(
-                            color = GovSurfaceVariant,
-                            shape = RoundedCornerShape(4.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            shape = RoundedCornerShape(3.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
                                 text = "${log.previousValue}  →  ${log.newValue}",
                                 style = MonoCodeStyle,
-                                color = SlateInk,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                             )
                         }
                     }
                     if (log.reason.isNotBlank()) {
-                        Spacer(Modifier.height(6.dp))
+                        Spacer(Modifier.height(4.dp))
                         Text(
                             text = log.reason,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                     }
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(3.dp))
                     Text(
                         text = log.timestampLabel,
                         style = MaterialTheme.typography.labelSmall,

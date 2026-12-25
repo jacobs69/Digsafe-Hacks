@@ -23,6 +23,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.viewmodel.DigSafeWorkspaceData
 import com.example.data.IndianFormatters
@@ -55,17 +56,17 @@ fun DashboardScreen(
             )
         }
 
-        // 2. Command Centre Hero Banner
+        // 2. Hero Corridor Strip
         item {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(136.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .height(112.dp)
+                    .clip(RoundedCornerShape(4.dp))
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.img_city_command_hero_1797336895772),
-                    contentDescription = "City Infrastructure Command Centre",
+                    contentDescription = "Mumbai corridors",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
                 )
@@ -74,7 +75,7 @@ fun DashboardScreen(
                         .fillMaxSize()
                         .background(
                             Brush.horizontalGradient(
-                                listOf(DeepNavy.copy(alpha = 0.92f), DeepNavy.copy(alpha = 0.45f))
+                                listOf(DeepNavy.copy(alpha = 0.94f), Color(0x9903455D))
                             )
                         )
                 )
@@ -90,131 +91,106 @@ fun DashboardScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "CITY INFRASTRUCTURE COMMAND CENTRE",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color(0xFF93C5FD)
+                            text = "MUMBAI CORRIDORS",
+                            style = MonoCodeStyle.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp),
+                            color = Color(0xFF7DD3FC)
                         )
-                        StatusBadge("MUMBAI • LIVE DEMO")
+                        StatusBadge("LIVE")
                     }
                     Column {
                         Text(
-                            text = "One Road. One Plan. One Excavation.",
+                            text = "One Road. One Plan. One Dig.",
                             style = MaterialTheme.typography.titleLarge,
                             color = Color.White
                         )
                         Text(
                             text = if (isCitizen) {
-                                "Public transparency view active — confidential contract & underground utility layers hidden."
+                                "Public view"
                             } else {
-                                "Coordinating ${data.totalRoads} road corridors • ${data.conflicts.size} overlaps detected • ${IndianFormatters.formatInrCompact(data.totalSanctionedInr)} monitored"
+                                "${data.totalRoads} roads · ${data.conflicts.size} overlaps · ${IndianFormatters.formatInrCompact(data.totalSanctionedInr)}"
                             },
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MonoCodeStyle,
                             color = Color(0xFFCBD5E1),
-                            maxLines = 2
+                            maxLines = 1
                         )
                     }
                 }
             }
         }
 
-        // 3. Citizen role notice or Hackathon Live Demo Scenarios
         if (isCitizen) {
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = TealContainer),
-                    border = BorderStroke(1.dp, TealAccent.copy(alpha = 0.4f)),
+                Surface(
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    border = BorderStroke(1.dp, TealAccent.copy(alpha = 0.45f)),
+                    shape = RoundedCornerShape(4.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(modifier = Modifier.padding(14.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.padding(12.dp)
+                    ) {
                         Text(
-                            text = "Citizen Public Portal Mode",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = DeepNavy
+                            text = "Public road alerts",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.weight(1f)
                         )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = "View active road closures, official traffic diversions, and submit road restoration issues.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = SlateInk
-                        )
-                        Spacer(Modifier.height(10.dp))
                         Button(
                             onClick = { onNavigateTab("public") },
+                            shape = RoundedCornerShape(4.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = TealAccent),
                             modifier = Modifier.testTag("citizen_open_portal_btn")
                         ) {
-                            Text("Open Public Roadwork Portal")
+                            Text("Open")
                         }
                     }
                 }
             }
         } else {
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.5.dp, InfraBlue.copy(alpha = 0.4f)),
-                    shape = RoundedCornerShape(10.dp),
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(modifier = Modifier.padding(14.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Bolt, contentDescription = null, tint = InfraBlue, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                text = "Live Hackathon Demonstration Scenarios",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = InfraBlue
-                            )
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            FilledTonalButton(
-                                onClick = { onNavigateTab("planning") },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("demo_scenario_conflict_btn")
-                            ) {
-                                Text("1. ROAD-MH-001\n4-Agency Plan", style = MaterialTheme.typography.labelMedium)
-                            }
-                            FilledTonalButton(
-                                onClick = { onNavigateTab("contracts") },
-                                colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = WarningAmberContainer,
-                                    contentColor = Color(0xFF78350F)
-                                ),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("demo_scenario_anomaly_btn")
-                            ) {
-                                Text("2. ANOM-001\n80% vs 52% Gap", style = MaterialTheme.typography.labelMedium)
-                            }
-                            FilledTonalButton(
-                                onClick = { onNavigateTab("execution") },
-                                colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = TealContainer,
-                                    contentColor = Color(0xFF064E3B)
-                                ),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("demo_scenario_restore_btn")
-                            ) {
-                                Text("3. Restoration\n& AI Vision", style = MaterialTheme.typography.labelMedium)
-                            }
-                        }
+                    OutlinedButton(
+                        onClick = { onNavigateTab("planning") },
+                        shape = RoundedCornerShape(4.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("demo_scenario_conflict_btn")
+                    ) {
+                        Text("Overlaps", style = MonoCodeStyle.copy(fontWeight = FontWeight.Bold), maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = { onNavigateTab("contracts") },
+                        shape = RoundedCornerShape(4.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("demo_scenario_anomaly_btn")
+                    ) {
+                        Text("Audit", style = MonoCodeStyle.copy(fontWeight = FontWeight.Bold), maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = { onNavigateTab("execution") },
+                        shape = RoundedCornerShape(4.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("demo_scenario_restore_btn")
+                    ) {
+                        Text("QC", style = MonoCodeStyle.copy(fontWeight = FontWeight.Bold), maxLines = 1)
                     }
                 }
             }
         }
 
-        // 4. All 10 Municipal KPI Cards (2-column grid, every KPI navigates to filtered module!)
+        // 4. KPI Grid
         item {
-            SectionHeader(
-                title = "City-Wide Infrastructure KPIs",
-                subtitle = "Tap any indicator to drill into the live module"
-            )
+            SectionHeader(title = "Metrics")
         }
 
         item {
@@ -328,8 +304,7 @@ fun DashboardScreen(
         if (!isCitizen && data.conflicts.isNotEmpty()) {
             item {
                 SectionHeader(
-                    title = "High-Priority Coordination Alerts",
-                    subtitle = "Deterministic spatial & temporal overlap detection",
+                    title = "Overlaps",
                     actionLabel = "Resolve",
                     onActionClick = { onNavigateTab("planning") }
                 )
@@ -381,22 +356,24 @@ fun DashboardScreen(
 
         // 7. Quick Access Hub to Secondary Modules
         item {
-            SectionHeader(title = "Governance Modules")
+            SectionHeader(title = "Modules")
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 OutlinedCard(
                     onClick = { onNavigateTab("public") },
+                    shape = RoundedCornerShape(4.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                     modifier = Modifier
                         .weight(1f)
                         .testTag("hub_public_portal")
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
-                        Icon(Icons.Default.Public, contentDescription = null, tint = TealAccent)
+                        Icon(Icons.Default.Public, contentDescription = null, tint = TealAccent, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.height(6.dp))
-                        Text("Public Portal", style = MaterialTheme.typography.titleSmall)
+                        Text("Updates", style = MaterialTheme.typography.titleSmall)
                         Text(
-                            "${data.trafficAdvisories.count { it.status == "PUBLISHED" }} Advisories • ${data.citizenReports.size} Reports",
+                            "${data.trafficAdvisories.count { it.status == "PUBLISHED" }} advisories · ${data.citizenReports.size} reports",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -404,16 +381,18 @@ fun DashboardScreen(
                 }
                 OutlinedCard(
                     onClick = { onNavigateTab("intelligence") },
+                    shape = RoundedCornerShape(4.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                     modifier = Modifier
                         .weight(1f)
                         .testTag("hub_ai_intelligence")
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
-                        Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = InfraBlue)
+                        Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = InfraBlue, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.height(6.dp))
-                        Text("DigSafe AI & Logs", style = MaterialTheme.typography.titleSmall)
+                        Text("AI & Logs", style = MaterialTheme.typography.titleSmall)
                         Text(
-                            "Gemini Analyst • ${data.unreadNotifications} Unread • ${data.auditLogs.size} Audits",
+                            "${data.unreadNotifications} unread · ${data.auditLogs.size} logs",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -426,36 +405,37 @@ fun DashboardScreen(
         if (data.auditLogs.isNotEmpty()) {
             item {
                 SectionHeader(
-                    title = "Recent Governance Activity",
+                    title = "Activity",
                     actionLabel = "All Logs",
                     onActionClick = { onNavigateTab("intelligence") }
                 )
             }
             items(data.auditLogs.take(4)) { log ->
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                Surface(
+                    color = MaterialTheme.colorScheme.surface,
+                    shape = RoundedCornerShape(4.dp),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(12.dp)
+                        modifier = Modifier.padding(10.dp)
                     ) {
                         Icon(
                             Icons.Default.History,
                             contentDescription = null,
                             tint = InfraBlue,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                         Spacer(Modifier.width(10.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "${log.action.replace("_", " ")} • ${log.entityRef}",
+                                text = "${log.action.replace("_", " ")} · ${log.entityRef}",
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "${log.organisation} • ${log.timestampLabel}",
+                                text = "${log.organisation} · ${log.timestampLabel}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

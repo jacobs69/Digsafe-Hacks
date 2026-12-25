@@ -309,4 +309,72 @@ object DigSafeEngines {
             }
             .sortedByDescending { it.rei }
     }
+
+    /**
+     * Computes contractor restoration performance history strictly from human-verified
+     * inspections. Unverified pending inspections and raw AI estimates are excluded.
+     */
+    fun computeContractorRestorationHistory(
+        inspections: List<RestorationInspection>
+    ): List<ContractorRestorationHistory> {
+        val verifiedOnly = inspections.filter { it.isVerified && it.contractorName.isNotBlank() }
+        return verifiedOnly.groupBy { it.contractorName }
+            .map { (name, list) ->
+                val passed = list.count {
+                    it.statusEnum == RestorationStatus.PASSED ||
+                        it.statusEnum == RestorationStatus.REINSPECTION_COMPLETED
+                }
+                val defects = list.count { it.statusEnum == RestorationStatus.DEFECTS_IDENTIFIED }
+                val rework = list.count { it.statusEnum == RestorationStatus.REWORK_REQUIRED }
+                val reinspected = list.count { it.statusEnum == RestorationStatus.REINSPECTION_COMPLETED }
+                val scored = list.filter { it.qualityScore > 0 }
+                val avgScore = if (scored.isNotEmpty()) scored.map { it.qualityScore }.average().toInt() else 0
+                val passRate = if (list.isNotEmpty()) (passed * 100) / list.size else 0
+                ContractorRestorationHistory(
+                    contractorName = name,
+                    verifiedCount = list.size,
+                    passedCount = passed,
+                    defectsCount = defects,
+                    reworkCount = rework,
+                    reinspectedCount = reinspected,
+                    avgQualityScore = avgScore,
+                    passRatePct = passRate
+                )
+            }
+            .sortedByDescending { it.avgQualityScore }
+    }
+
+    /**
+     * Aggregates citizen-submitted scores separately for Companies (contractors)
+     * and Tender Makers (awarding authorities). Kept separate from inspector-verified records.
+     */
+    fun computeCitizenEntityScores(
+        ratings: List<CitizenQualityRating>
+    ): Pair<List<CitizenEntityScoreSummary>, List<CitizenEntityScoreSummary>> {
+        val byCompany = ratings.filter { it.companyName.isNotBlank() && it.companyScore in 1..5 }
+            .groupBy { it.companyName }
+            .map { (name, list) ->
+                CitizenEntityScoreSummary(
+                    entityName = name,
+                    entityType = "COMPANY",
+                    ratingCount = list.size,
+                    avgScoreOutOfFive = list.map { it.companyScore }.average()
+                )
+            }
+            .sortedByDescending { it.avgScoreOutOfFive }
+
+        val byTenderMaker = ratings.filter { it.tenderMaker.isNotBlank() && it.tenderMakerScore in 1..5 }
+            .groupBy { it.tenderMaker }
+            .map { (name, list) ->
+                CitizenEntityScoreSummary(
+                    entityName = name,
+                    entityType = "TENDER_MAKER",
+                    ratingCount = list.size,
+                    avgScoreOutOfFive = list.map { it.tenderMakerScore }.average()
+                )
+            }
+            .sortedByDescending { it.avgScoreOutOfFive }
+
+        return byCompany to byTenderMaker
+    }
 }

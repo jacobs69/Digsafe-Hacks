@@ -199,6 +199,8 @@
         "gpsTag": { "type": "string" },
         "reportDate": { "type": "string" },
         "evidenceTag": { "type": "string" },
+        "photoTag": { "type": "string", "description": "Optional filename/label for attached evidence photo" },
+        "photoBase64": { "type": "string", "description": "Optional compressed JPEG Base64 image stored in Firestore" },
         "demoRecord": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
@@ -266,6 +268,8 @@
         "status": { "type": "string", "enum": ["SUBMITTED", "VERIFIED", "IN_PROGRESS", "RESOLVED", "DISMISSED"] },
         "authorityResponse": { "type": "string" },
         "submittedDate": { "type": "string" },
+        "photoTag": { "type": "string", "description": "Optional filename/label for captured citizen photo" },
+        "photoBase64": { "type": "string", "description": "Optional compressed JPEG Base64 image stored in Firestore" },
         "demoRecord": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }

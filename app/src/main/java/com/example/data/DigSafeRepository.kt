@@ -100,6 +100,7 @@ class DigSafeRepository(
     fun observeTrafficAdvisories(uid: String) = observeSubcollection(uid, "trafficAdvisories", TrafficAdvisory::class.java)
     fun observeNotifications(uid: String) = observeSubcollection(uid, "notifications", AppNotification::class.java)
     fun observeAuditLogs(uid: String) = observeSubcollection(uid, "auditLogs", AuditLog::class.java)
+    fun observeCitizenRatings(uid: String) = observeSubcollection(uid, "citizenRatings", CitizenQualityRating::class.java)
 
     /**
      * Initializes user profile and seeds the lightweight Mumbai Western Line dataset once.
@@ -230,6 +231,94 @@ class DigSafeRepository(
                     )
                 }
                 batch2.commit().await()
+            }
+
+            // Step 4: Seed Batch 3 (Central Line & Harbour Line corridors + BMC update notifications)
+            val centralRoadSnap = userDoc(uid).collection("roads").document("CL-ROAD-01").get().await()
+            if (!centralRoadSnap.exists()) {
+                val batch3 = db.batch()
+                DigSafeSeedData.centralAndHarbourRoads().forEach { (id, map) ->
+                    batch3.set(
+                        userDoc(uid).collection("roads").document(id),
+                        map + mapOf("createdAt" to nowTs, "updatedAt" to nowTs)
+                    )
+                }
+                DigSafeSeedData.centralAndHarbourProposals().forEach { (id, map) ->
+                    batch3.set(
+                        userDoc(uid).collection("proposals").document(id),
+                        map + mapOf("createdAt" to nowTs, "updatedAt" to nowTs)
+                    )
+                }
+                DigSafeSeedData.centralAndHarbourAdvisories().forEach { (id, map) ->
+                    batch3.set(
+                        userDoc(uid).collection("trafficAdvisories").document(id),
+                        map + mapOf("createdAt" to nowTs, "updatedAt" to nowTs)
+                    )
+                }
+                DigSafeSeedData.centralAndHarbourNotifications().forEach { (id, map) ->
+                    batch3.set(
+                        userDoc(uid).collection("notifications").document(id),
+                        map + mapOf("createdAt" to nowTs)
+                    )
+                }
+                batch3.commit().await()
+            }
+
+            // Step 5: Seed Batch 4 (Goregaon Gajanan Maharaj Rd extended work + Mahim completed check)
+            val goregaonGmSnap = userDoc(uid).collection("roads").document("WL-ROAD-11").get().await()
+            if (!goregaonGmSnap.exists()) {
+                val batch4 = db.batch()
+                DigSafeSeedData.goregaonAndExtendedRoads().forEach { (id, map) ->
+                    batch4.set(
+                        userDoc(uid).collection("roads").document(id),
+                        map + mapOf("createdAt" to nowTs, "updatedAt" to nowTs)
+                    )
+                }
+                DigSafeSeedData.goregaonAndExtendedProposals().forEach { (id, map) ->
+                    batch4.set(
+                        userDoc(uid).collection("proposals").document(id),
+                        map + mapOf("createdAt" to nowTs, "updatedAt" to nowTs)
+                    )
+                }
+                DigSafeSeedData.goregaonAndExtendedContracts().forEach { (id, map) ->
+                    batch4.set(
+                        userDoc(uid).collection("contracts").document(id),
+                        map + mapOf("createdAt" to nowTs, "updatedAt" to nowTs)
+                    )
+                }
+                DigSafeSeedData.goregaonAndExtendedNotifications().forEach { (id, map) ->
+                    batch4.set(
+                        userDoc(uid).collection("notifications").document(id),
+                        map + mapOf("createdAt" to nowTs)
+                    )
+                }
+                batch4.commit().await()
+            }
+
+            // Step 6: Seed Batch 5 (Verified Restoration Quality Score inspections for contractor history)
+            val restQualitySnap = userDoc(uid).collection("inspections").document("INSP-WL-03").get().await()
+            if (!restQualitySnap.exists()) {
+                val batch5 = db.batch()
+                DigSafeSeedData.restorationQualityInspections().forEach { (id, map) ->
+                    batch5.set(
+                        userDoc(uid).collection("inspections").document(id),
+                        map + mapOf("createdAt" to nowTs, "updatedAt" to nowTs)
+                    )
+                }
+                batch5.commit().await()
+            }
+
+            // Step 7: Seed Batch 6 (Starter citizen ratings for project, tender maker & company)
+            val ratingSnap = userDoc(uid).collection("citizenRatings").document("CRATE-WL-01").get().await()
+            if (!ratingSnap.exists()) {
+                val batch6 = db.batch()
+                DigSafeSeedData.citizenRatings().forEach { (id, map) ->
+                    batch6.set(
+                        userDoc(uid).collection("citizenRatings").document(id),
+                        map + mapOf("createdAt" to nowTs, "updatedAt" to nowTs)
+                    )
+                }
+                batch6.commit().await()
             }
             Result.success(Unit)
         } catch (e: CancellationException) {
@@ -770,7 +859,9 @@ class DigSafeRepository(
         labourEquipment: String,
         issues: String,
         evidenceTag: String,
-        role: UserRole
+        role: UserRole,
+        photoTag: String = "",
+        photoBase64: String = ""
     ): Result<Unit> {
         val uid = auth.currentUser?.uid ?: return Result.failure(IllegalStateException("Not signed in"))
         val repId = "PRG-${UUID.randomUUID().toString().take(6).uppercase()}"
@@ -781,27 +872,32 @@ class DigSafeRepository(
         return try {
             val nowTs = FieldValue.serverTimestamp()
             val batch = db.batch()
+            val reportPayload = mutableMapOf<String, Any>(
+                "proposalId" to proposal.id,
+                "projectName" to proposal.projectName.take(180),
+                "roadId" to proposal.roadId,
+                "contractorName" to proposal.contractorName.ifBlank { role.defaultOrganisation }.take(160),
+                "stageIndex" to safeStage,
+                "stageLabel" to stageLabel,
+                "reportedPct" to reportedPct.coerceIn(0, 100),
+                "verifiedPct" to verifiedPct.coerceIn(0, 100),
+                "workSummary" to workSummary.trim().take(1000),
+                "quantityCompleted" to quantityCompleted.trim().take(200),
+                "labourEquipment" to labourEquipment.trim().take(200),
+                "issuesEncountered" to issues.trim().take(600),
+                "gpsTag" to "19.0145° N, 72.8160° E (Mumbai)",
+                "reportDate" to IndianFormatters.todayIso(),
+                "evidenceTag" to evidenceTag.ifBlank { "Geo-tagged Site Photo" }.take(120),
+                "demoRecord" to true,
+                "createdAt" to nowTs
+            )
+            if (photoTag.isNotBlank()) reportPayload["photoTag"] = photoTag.take(160)
+            if (photoBase64.isNotBlank() && photoBase64.length <= ImageEncodingHelper.MAX_BASE64_LENGTH) {
+                reportPayload["photoBase64"] = photoBase64
+            }
             batch.set(
                 userDoc(uid).collection("progressReports").document(repId),
-                mapOf(
-                    "proposalId" to proposal.id,
-                    "projectName" to proposal.projectName.take(180),
-                    "roadId" to proposal.roadId,
-                    "contractorName" to proposal.contractorName.ifBlank { role.defaultOrganisation }.take(160),
-                    "stageIndex" to safeStage,
-                    "stageLabel" to stageLabel,
-                    "reportedPct" to reportedPct.coerceIn(0, 100),
-                    "verifiedPct" to verifiedPct.coerceIn(0, 100),
-                    "workSummary" to workSummary.trim().take(1000),
-                    "quantityCompleted" to quantityCompleted.trim().take(200),
-                    "labourEquipment" to labourEquipment.trim().take(200),
-                    "issuesEncountered" to issues.trim().take(600),
-                    "gpsTag" to "19.0145° N, 72.8160° E (Mumbai)",
-                    "reportDate" to IndianFormatters.todayIso(),
-                    "evidenceTag" to evidenceTag.ifBlank { "Geo-tagged Site Photo" }.take(120),
-                    "demoRecord" to true,
-                    "createdAt" to nowTs
-                )
+                reportPayload
             )
             val newPropStatus = when {
                 safeStage >= 12 -> "COMPLETED"
@@ -868,33 +964,87 @@ class DigSafeRepository(
         }
     }
 
-    suspend fun decideRestorationInspection(
+    suspend fun uploadRestorationPhotos(
         inspection: RestorationInspection,
-        newStatus: String,
-        checklistCompleted: Int,
-        notes: String,
-        aiObservation: String?,
+        beforePhotoTag: String,
+        duringPhotoTag: String,
+        afterPhotoTag: String,
         role: UserRole
     ): Result<Unit> {
         val uid = auth.currentUser?.uid ?: return Result.failure(IllegalStateException("Not signed in"))
         val path = "users/$uid/inspections/${inspection.id}"
         return try {
             val nowTs = FieldValue.serverTimestamp()
+            userDoc(uid).collection("inspections").document(inspection.id).update(
+                mapOf(
+                    "beforePhotoTag" to beforePhotoTag.trim().take(160),
+                    "duringPhotoTag" to duringPhotoTag.trim().take(160),
+                    "afterPhotoTag" to afterPhotoTag.trim().take(160),
+                    "updatedAt" to nowTs
+                )
+            ).await()
+            writeAuditAndNotification(
+                uid = uid,
+                role = role,
+                action = "UPLOADED_RESTORATION_PHOTOS",
+                entityRef = inspection.inspectionCode,
+                prevVal = "${inspection.photoCount}/3 photos",
+                newValue = "${listOf(beforePhotoTag, duringPhotoTag, afterPhotoTag).count { it.isNotBlank() }}/3 photos",
+                reason = "Contractor uploaded restoration evidence photos for ${inspection.roadName}",
+                notifTitle = "Restoration Photos Uploaded (${inspection.inspectionCode})",
+                notifMsg = "${inspection.roadName}: before/during/final photo set updated for inspection.",
+                notifCategory = "RESTORATION"
+            )
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun decideRestorationInspection(
+        inspection: RestorationInspection,
+        newStatus: String,
+        checklistCompleted: Int,
+        qualityScore: Int,
+        notes: String,
+        aiObservation: String?,
+        surfaceCracks: String? = null,
+        unevenPatches: String? = null,
+        exposedDebris: String? = null,
+        missingFinishing: String? = null,
+        beforeAfterDiff: String? = null,
+        role: UserRole
+    ): Result<Unit> {
+        val uid = auth.currentUser?.uid ?: return Result.failure(IllegalStateException("Not signed in"))
+        val path = "users/$uid/inspections/${inspection.id}"
+        val statusEnum = RestorationStatus.safeFrom(newStatus)
+        val isVerifiedOutcome = statusEnum.isVerifiedOutcome
+        val isRestoredPass = statusEnum == RestorationStatus.PASSED || statusEnum == RestorationStatus.REINSPECTION_COMPLETED
+        return try {
+            val nowTs = FieldValue.serverTimestamp()
             val batch = db.batch()
             val updateMap = mutableMapOf<String, Any>(
                 "checklistCompleted" to checklistCompleted.coerceIn(0, 7),
+                "qualityScore" to qualityScore.coerceIn(0, 100),
                 "status" to newStatus,
                 "defectsNotes" to notes.trim().take(1200),
                 "inspectionDate" to IndianFormatters.todayIso(),
+                "verifiedByHuman" to isVerifiedOutcome,
                 "updatedAt" to nowTs
             )
-            if (!aiObservation.isNullOrBlank()) {
-                updateMap["aiObservationSummary"] = aiObservation.take(1900)
-            }
+            if (!aiObservation.isNullOrBlank()) updateMap["aiObservationSummary"] = aiObservation.take(1900)
+            if (!surfaceCracks.isNullOrBlank()) updateMap["surfaceCracks"] = surfaceCracks.take(300)
+            if (!unevenPatches.isNullOrBlank()) updateMap["unevenPatches"] = unevenPatches.take(300)
+            if (!exposedDebris.isNullOrBlank()) updateMap["exposedDebris"] = exposedDebris.take(300)
+            if (!missingFinishing.isNullOrBlank()) updateMap["missingFinishing"] = missingFinishing.take(300)
+            if (!beforeAfterDiff.isNullOrBlank()) updateMap["beforeAfterDiff"] = beforeAfterDiff.take(400)
             batch.update(userDoc(uid).collection("inspections").document(inspection.id), updateMap)
 
-            // When restoration is APPROVED, update the Road History & reopen road on Public Portal!
-            if (newStatus == "APPROVED") {
+            // When restoration is PASSED / APPROVED / REINSPECTION_COMPLETED, reopen road on Public Portal!
+            if (isRestoredPass) {
                 if (inspection.roadId.isNotBlank()) {
                     batch.update(
                         userDoc(uid).collection("roads").document(inspection.roadId),
@@ -926,10 +1076,14 @@ class DigSafeRepository(
                 action = "RESTORATION_INSPECTION_$newStatus",
                 entityRef = inspection.inspectionCode,
                 prevVal = inspection.status,
-                newValue = newStatus,
+                newValue = "$newStatus (QS $qualityScore)",
                 reason = notes.ifBlank { "Inspection decision recorded for ${inspection.roadId}" },
-                notifTitle = "Restoration ${inspection.inspectionCode}: $newStatus",
-                notifMsg = if (newStatus == "APPROVED") "${inspection.roadName} restoration approved and road reopened on Citizen Portal." else "${inspection.roadName} marked $newStatus — $notes",
+                notifTitle = "Restoration ${inspection.inspectionCode}: ${statusEnum.label}",
+                notifMsg = if (isRestoredPass) {
+                    "${inspection.roadName} verified (QS $qualityScore/100) and reopened."
+                } else {
+                    "${inspection.roadName} marked ${statusEnum.label} (QS $qualityScore/100)."
+                },
                 notifCategory = "RESTORATION"
             )
             Result.success(Unit)
@@ -946,7 +1100,9 @@ class DigSafeRepository(
         category: CitizenIssueCategory,
         description: String,
         reporterName: String,
-        role: UserRole
+        role: UserRole,
+        photoTag: String = "",
+        photoBase64: String = ""
     ): Result<Unit> {
         val uid = auth.currentUser?.uid ?: return Result.failure(IllegalStateException("Not signed in"))
         val docId = "CIT-${UUID.randomUUID().toString().take(6).uppercase()}"
@@ -954,23 +1110,26 @@ class DigSafeRepository(
         val path = "users/$uid/citizenReports/$docId"
         return try {
             val nowTs = FieldValue.serverTimestamp()
-            userDoc(uid).collection("citizenReports").document(docId).set(
-                mapOf(
-                    "reportCode" to code,
-                    "roadId" to road.roadCode,
-                    "roadName" to road.name.take(160),
-                    "ward" to road.ward.take(60),
-                    "category" to category.name,
-                    "description" to description.trim().take(1200),
-                    "reporterName" to reporterName.trim().ifBlank { "Mumbai Citizen" }.take(120),
-                    "status" to "SUBMITTED",
-                    "authorityResponse" to "Submitted to ${road.ward} engineering desk; awaiting authority verification.",
-                    "submittedDate" to IndianFormatters.todayIso(),
-                    "demoRecord" to true,
-                    "createdAt" to nowTs,
-                    "updatedAt" to nowTs
-                )
-            ).await()
+            val payload = mutableMapOf<String, Any>(
+                "reportCode" to code,
+                "roadId" to road.roadCode,
+                "roadName" to road.name.take(160),
+                "ward" to road.ward.take(60),
+                "category" to category.name,
+                "description" to description.trim().take(1200),
+                "reporterName" to reporterName.trim().ifBlank { "Mumbai Citizen" }.take(120),
+                "status" to "SUBMITTED",
+                "authorityResponse" to "Submitted to ${road.ward} engineering desk; awaiting authority verification.",
+                "submittedDate" to IndianFormatters.todayIso(),
+                "demoRecord" to false,
+                "createdAt" to nowTs,
+                "updatedAt" to nowTs
+            )
+            if (photoTag.isNotBlank()) payload["photoTag"] = photoTag.take(160)
+            if (photoBase64.isNotBlank() && photoBase64.length <= ImageEncodingHelper.MAX_BASE64_LENGTH) {
+                payload["photoBase64"] = photoBase64
+            }
+            userDoc(uid).collection("citizenReports").document(docId).set(payload).await()
 
             writeAuditAndNotification(
                 uid = uid,
@@ -978,10 +1137,10 @@ class DigSafeRepository(
                 action = "SUBMITTED_CITIZEN_REPORT",
                 entityRef = code,
                 prevVal = "NONE",
-                newValue = "SUBMITTED",
+                newValue = if (photoBase64.isNotBlank()) "SUBMITTED (+PHOTO)" else "SUBMITTED",
                 reason = "${category.label} reported on ${road.roadCode}",
                 notifTitle = "Citizen Issue Reported ($code)",
-                notifMsg = "${category.label} on ${road.name} queued for moderation.",
+                notifMsg = "${category.label} on ${road.name}${if (photoBase64.isNotBlank()) " with photo evidence" else ""} queued for moderation.",
                 notifCategory = "RESTORATION"
             )
             Result.success(Unit)
@@ -1062,6 +1221,58 @@ class DigSafeRepository(
         }
     }
 
+    suspend fun createDraftTrafficAdvisory(
+        simulation: TrafficImpactResult,
+        role: UserRole
+    ): Result<Unit> {
+        val uid = auth.currentUser?.uid ?: return Result.failure(IllegalStateException("Not signed in"))
+        val advCode = "TADV-${UUID.randomUUID().toString().take(6).uppercase()}"
+        val path = "users/$uid/trafficAdvisories/$advCode"
+        val altRouteText = simulation.recommendedAltRoute?.let {
+            "${simulation.scenario.shortCode}: ${it.name} (${it.ward})"
+        } ?: "${simulation.scenario.shortCode}: Follow Traffic Police diversion signage"
+        val impact = if (simulation.impactLevel in listOf("HIGH", "MODERATE", "LOW")) {
+            simulation.impactLevel
+        } else "MODERATE"
+        val payload = mapOf(
+            "advisoryCode" to advCode,
+            "roadId" to simulation.targetRoad.roadCode.take(60),
+            "roadName" to simulation.targetRoad.name.take(160),
+            "ward" to simulation.targetRoad.ward.ifBlank { "Mumbai" }.take(60),
+            "durationText" to "${simulation.durationDays}d (${IndianFormatters.formatIsoToIndianDate(simulation.startDateIso)} – ${IndianFormatters.formatIsoToIndianDate(simulation.endDateIso)})".take(120),
+            "laneClosure" to "${simulation.closureMode.laneText} · ${simulation.scenario.title}".take(140),
+            "trafficImpact" to impact,
+            "alternativeRoute" to altRouteText.take(300),
+            "responsibleAgency" to simulation.agenciesInvolved.joinToString(", ").ifBlank { "Mumbai Traffic Police" }.take(140),
+            "status" to "DRAFT",
+            "publishedDate" to IndianFormatters.todayIso(),
+            "demoRecord" to false,
+            "createdAt" to FieldValue.serverTimestamp(),
+            "updatedAt" to FieldValue.serverTimestamp()
+        )
+        return try {
+            userDoc(uid).collection("trafficAdvisories").document(advCode).set(payload).await()
+            writeAuditAndNotification(
+                uid = uid,
+                role = role,
+                action = "SIMULATED_TRAFFIC_DRAFT",
+                entityRef = advCode,
+                prevVal = "NONE",
+                newValue = "DRAFT (${simulation.scenario.shortCode})",
+                reason = "What-if simulation draft (${simulation.disruptionScore}/100) for ${simulation.targetRoad.name}",
+                notifTitle = "Traffic Plan Drafted ($advCode)",
+                notifMsg = "${simulation.scenario.shortCode} simulated for ${simulation.targetRoad.name} (${simulation.durationDays}d, $impact impact).",
+                notifCategory = "TRAFFIC"
+            )
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, path)
+            Result.failure(e)
+        }
+    }
+
     suspend fun markNotificationRead(notificationId: String): Result<Unit> {
         val uid = auth.currentUser?.uid ?: return Result.failure(IllegalStateException("Not signed in"))
         val path = "users/$uid/notifications/$notificationId"
@@ -1077,4 +1288,51 @@ class DigSafeRepository(
             Result.failure(e)
         }
     }
+
+    suspend fun submitCitizenRating(
+        proposal: WorkProposal,
+        tenderMaker: String,
+        companyName: String,
+        projectScore: Int,
+        tenderMakerScore: Int,
+        companyScore: Int,
+        comment: String,
+        raterName: String
+    ): Result<Unit> {
+        val uid = auth.currentUser?.uid ?: return Result.failure(IllegalStateException("Not signed in"))
+        val docId = "CRATE-${UUID.randomUUID().toString().take(8).uppercase()}"
+        val path = "users/$uid/citizenRatings/$docId"
+        val cleanTenderMaker = tenderMaker.trim().ifBlank { proposal.agencyName }.take(160).padEnd(2, ' ')
+        val cleanCompany = companyName.trim().ifBlank { proposal.contractorName.ifBlank { proposal.agencyName } }.take(160).padEnd(2, ' ')
+        val cleanRater = raterName.trim().ifBlank { "Mumbai Citizen" }.take(120)
+        val cleanComment = comment.trim().take(500)
+        val payload = mapOf(
+            "proposalId" to proposal.id.ifBlank { proposal.proposalCode }.take(80),
+            "proposalCode" to proposal.proposalCode.ifBlank { proposal.id }.take(40),
+            "projectName" to proposal.projectName.ifBlank { "Roadwork Project" }.take(180),
+            "roadId" to proposal.roadId.ifBlank { "RD-00" }.take(60),
+            "roadName" to proposal.roadName.ifBlank { "Mumbai Road" }.take(160),
+            "tenderMaker" to cleanTenderMaker,
+            "companyName" to cleanCompany,
+            "projectScore" to projectScore.coerceIn(1, 5),
+            "tenderMakerScore" to tenderMakerScore.coerceIn(1, 5),
+            "companyScore" to companyScore.coerceIn(1, 5),
+            "comment" to cleanComment,
+            "raterName" to cleanRater,
+            "submittedDate" to IndianFormatters.todayIso(),
+            "demoRecord" to false,
+            "createdAt" to FieldValue.serverTimestamp(),
+            "updatedAt" to FieldValue.serverTimestamp()
+        )
+        return try {
+            userDoc(uid).collection("citizenRatings").document(docId).set(payload).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, path)
+            Result.failure(e)
+        }
+    }
 }
+

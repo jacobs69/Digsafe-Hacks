@@ -198,6 +198,8 @@ service cloud.firestore {
              isValidString(data.gpsTag, 0, 80) &&
              isValidString(data.reportDate, 6, 24) &&
              isValidString(data.evidenceTag, 0, 120) &&
+             (!('photoTag' in data) || isValidString(data.photoTag, 0, 160)) &&
+             (!('photoBase64' in data) || isValidString(data.photoBase64, 0, 350000)) &&
              data.demoRecord is bool &&
              isValidTimestamp(data.createdAt);
     }
@@ -212,10 +214,20 @@ service cloud.firestore {
              isValidString(data.inspectorName, 2, 120) &&
              data.checklistCompleted is int && data.checklistCompleted >= 0 && data.checklistCompleted <= 7 &&
              data.checklistTotal is int && data.checklistTotal == 7 &&
-             data.status in ['PENDING', 'APPROVED', 'REJECTED', 'REWORK_REQUIRED'] &&
+             data.status in ['PENDING', 'APPROVED', 'REJECTED', 'PENDING_INSPECTION', 'PASSED', 'DEFECTS_IDENTIFIED', 'REWORK_REQUIRED', 'REINSPECTION_COMPLETED'] &&
              isValidString(data.defectsNotes, 0, 1200) &&
              isValidString(data.inspectionDate, 6, 24) &&
              (!('aiObservationSummary' in data) || isValidString(data.aiObservationSummary, 0, 2000)) &&
+             (!('qualityScore' in data) || (data.qualityScore is int && data.qualityScore >= 0 && data.qualityScore <= 100)) &&
+             (!('beforePhotoTag' in data) || isValidString(data.beforePhotoTag, 0, 160)) &&
+             (!('duringPhotoTag' in data) || isValidString(data.duringPhotoTag, 0, 160)) &&
+             (!('afterPhotoTag' in data) || isValidString(data.afterPhotoTag, 0, 160)) &&
+             (!('surfaceCracks' in data) || isValidString(data.surfaceCracks, 0, 500)) &&
+             (!('unevenPatches' in data) || isValidString(data.unevenPatches, 0, 500)) &&
+             (!('exposedDebris' in data) || isValidString(data.exposedDebris, 0, 500)) &&
+             (!('missingFinishing' in data) || isValidString(data.missingFinishing, 0, 500)) &&
+             (!('beforeAfterDiff' in data) || isValidString(data.beforeAfterDiff, 0, 500)) &&
+             (!('verifiedByHuman' in data) || data.verifiedByHuman is bool) &&
              data.demoRecord is bool &&
              isValidTimestamp(data.createdAt) &&
              isValidTimestamp(data.updatedAt);
@@ -249,6 +261,27 @@ service cloud.firestore {
              isValidString(data.reporterName, 2, 120) &&
              data.status in ['SUBMITTED', 'VERIFIED', 'IN_PROGRESS', 'RESOLVED', 'DISMISSED'] &&
              isValidString(data.authorityResponse, 0, 800) &&
+             isValidString(data.submittedDate, 6, 24) &&
+             (!('photoTag' in data) || isValidString(data.photoTag, 0, 160)) &&
+             (!('photoBase64' in data) || isValidString(data.photoBase64, 0, 350000)) &&
+             data.demoRecord is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCitizenRating(data) {
+      return isValidString(data.proposalId, 2, 80) &&
+             isValidString(data.proposalCode, 2, 40) &&
+             isValidString(data.projectName, 2, 180) &&
+             isValidString(data.roadId, 2, 60) &&
+             isValidString(data.roadName, 2, 160) &&
+             isValidString(data.tenderMaker, 2, 160) &&
+             isValidString(data.companyName, 2, 160) &&
+             data.projectScore is int && data.projectScore >= 1 && data.projectScore <= 5 &&
+             data.tenderMakerScore is int && data.tenderMakerScore >= 1 && data.tenderMakerScore <= 5 &&
+             data.companyScore is int && data.companyScore >= 1 && data.companyScore <= 5 &&
+             isValidString(data.comment, 0, 500) &&
+             isValidString(data.raterName, 1, 120) &&
              isValidString(data.submittedDate, 6, 24) &&
              data.demoRecord is bool &&
              isValidTimestamp(data.createdAt) &&
@@ -423,7 +456,7 @@ service cloud.firestore {
         allow create: if isOwner(userId) &&
                          isValidId(reportId) &&
                          incoming().keys().hasAll(['proposalId', 'projectName', 'roadId', 'contractorName', 'stageIndex', 'stageLabel', 'reportedPct', 'verifiedPct', 'workSummary', 'quantityCompleted', 'labourEquipment', 'issuesEncountered', 'gpsTag', 'reportDate', 'evidenceTag', 'demoRecord', 'createdAt']) &&
-                         incoming().keys().hasOnly(['proposalId', 'projectName', 'roadId', 'contractorName', 'stageIndex', 'stageLabel', 'reportedPct', 'verifiedPct', 'workSummary', 'quantityCompleted', 'labourEquipment', 'issuesEncountered', 'gpsTag', 'reportDate', 'evidenceTag', 'demoRecord', 'createdAt']) &&
+                         incoming().keys().hasOnly(['proposalId', 'projectName', 'roadId', 'contractorName', 'stageIndex', 'stageLabel', 'reportedPct', 'verifiedPct', 'workSummary', 'quantityCompleted', 'labourEquipment', 'issuesEncountered', 'gpsTag', 'reportDate', 'evidenceTag', 'photoTag', 'photoBase64', 'demoRecord', 'createdAt']) &&
                          isValidProgressReport(incoming());
         allow update, delete: if false;
       }
@@ -435,14 +468,14 @@ service cloud.firestore {
         allow create: if isOwner(userId) &&
                          isValidId(inspectionId) &&
                          incoming().keys().hasAll(['inspectionCode', 'proposalId', 'projectName', 'roadId', 'roadName', 'contractorName', 'inspectorName', 'checklistCompleted', 'checklistTotal', 'status', 'defectsNotes', 'inspectionDate', 'demoRecord', 'createdAt', 'updatedAt']) &&
-                         incoming().keys().hasOnly(['inspectionCode', 'proposalId', 'projectName', 'roadId', 'roadName', 'contractorName', 'inspectorName', 'checklistCompleted', 'checklistTotal', 'status', 'defectsNotes', 'inspectionDate', 'aiObservationSummary', 'demoRecord', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['inspectionCode', 'proposalId', 'projectName', 'roadId', 'roadName', 'contractorName', 'inspectorName', 'checklistCompleted', 'checklistTotal', 'status', 'defectsNotes', 'inspectionDate', 'aiObservationSummary', 'qualityScore', 'beforePhotoTag', 'duringPhotoTag', 'afterPhotoTag', 'surfaceCracks', 'unevenPatches', 'exposedDebris', 'missingFinishing', 'beforeAfterDiff', 'verifiedByHuman', 'demoRecord', 'createdAt', 'updatedAt']) &&
                          isValidInspection(incoming());
         allow update: if isOwner(userId) &&
                          isValidId(inspectionId) &&
                          isValidInspection(incoming()) &&
                          incoming().inspectionCode == existing().inspectionCode &&
                          incoming().createdAt == existing().createdAt &&
-                         incoming().diff(existing()).affectedKeys().hasOnly(['checklistCompleted', 'status', 'defectsNotes', 'aiObservationSummary', 'inspectionDate', 'updatedAt']);
+                         incoming().diff(existing()).affectedKeys().hasOnly(['checklistCompleted', 'status', 'defectsNotes', 'aiObservationSummary', 'qualityScore', 'beforePhotoTag', 'duringPhotoTag', 'afterPhotoTag', 'surfaceCracks', 'unevenPatches', 'exposedDebris', 'missingFinishing', 'beforeAfterDiff', 'verifiedByHuman', 'inspectionDate', 'updatedAt']);
         allow delete: if false;
       }
 
@@ -471,7 +504,7 @@ service cloud.firestore {
         allow create: if isOwner(userId) &&
                          isValidId(reportId) &&
                          incoming().keys().hasAll(['reportCode', 'roadId', 'roadName', 'ward', 'category', 'description', 'reporterName', 'status', 'authorityResponse', 'submittedDate', 'demoRecord', 'createdAt', 'updatedAt']) &&
-                         incoming().keys().hasOnly(['reportCode', 'roadId', 'roadName', 'ward', 'category', 'description', 'reporterName', 'status', 'authorityResponse', 'submittedDate', 'demoRecord', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['reportCode', 'roadId', 'roadName', 'ward', 'category', 'description', 'reporterName', 'status', 'authorityResponse', 'submittedDate', 'photoTag', 'photoBase64', 'demoRecord', 'createdAt', 'updatedAt']) &&
                          isValidCitizenReport(incoming());
         allow update: if isOwner(userId) &&
                          isValidId(reportId) &&
@@ -527,6 +560,24 @@ service cloud.firestore {
                          incoming().keys().hasOnly(['actorRole', 'organisation', 'action', 'entityRef', 'previousValue', 'newValue', 'reason', 'timestampLabel', 'createdAt']) &&
                          isValidAuditLog(incoming());
         allow update, delete: if false;
+      }
+
+      // 14. Citizen Quality Ratings (Project, Tender Maker & Company scores)
+      match /citizenRatings/{ratingId} {
+        allow get: if isOwner(userId) && isValidId(ratingId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(ratingId) &&
+                         incoming().keys().hasAll(['proposalId', 'proposalCode', 'projectName', 'roadId', 'roadName', 'tenderMaker', 'companyName', 'projectScore', 'tenderMakerScore', 'companyScore', 'comment', 'raterName', 'submittedDate', 'demoRecord', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['proposalId', 'proposalCode', 'projectName', 'roadId', 'roadName', 'tenderMaker', 'companyName', 'projectScore', 'tenderMakerScore', 'companyScore', 'comment', 'raterName', 'submittedDate', 'demoRecord', 'createdAt', 'updatedAt']) &&
+                         isValidCitizenRating(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(ratingId) &&
+                         isValidCitizenRating(incoming()) &&
+                         incoming().proposalId == existing().proposalId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['projectScore', 'tenderMakerScore', 'companyScore', 'comment', 'submittedDate', 'updatedAt']);
+        allow delete: if false;
       }
     }
   }

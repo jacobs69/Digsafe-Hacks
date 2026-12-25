@@ -3,6 +3,7 @@ package com.example.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -12,6 +13,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -30,6 +33,11 @@ import com.example.ui.components.*
 import com.example.ui.theme.*
 import com.example.viewmodel.DigSafeViewModel
 import com.example.viewmodel.DigSafeWorkspaceData
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+import java.util.concurrent.TimeUnit
 
 private val PRE_PLAN_DOCUMENTS = listOf(
     "Trench GIS Layout & Depth Map",
@@ -62,10 +70,11 @@ fun PlanningScreen(
             if (canPropose && viewModel != null) {
                 ExtendedFloatingActionButton(
                     onClick = { showNewProposalSheet = true },
-                    containerColor = InfraBlue,
-                    contentColor = Color.White,
-                    icon = { Icon(Icons.Default.AddTask, contentDescription = "Propose Plan") },
-                    text = { Text("Propose Plan") },
+                    containerColor = if (LocalIsDarkTheme.current) BentoVolt else BentoInk,
+                    contentColor = if (LocalIsDarkTheme.current) BentoInk else BentoWhite,
+                    shape = RoundedCornerShape(50),
+                    icon = { Icon(Icons.Default.Add, contentDescription = "New Plan") },
+                    text = { Text("New Plan", fontWeight = FontWeight.Bold) },
                     modifier = Modifier.testTag("fab_new_proposal")
                 )
             }
@@ -96,9 +105,9 @@ fun PlanningScreen(
                 ) {
                     item {
                         Text(
-                            text = "Scheduled Western Line Works (${publicProposals.size})",
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = DeepNavy
+                            text = "SCHEDULE (${publicProposals.size})",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onBackground
                         )
                     }
                     items(publicProposals, key = { it.id }) { prop ->
@@ -113,10 +122,10 @@ fun PlanningScreen(
                             Spacer(Modifier.height(6.dp))
                             OutlinedButton(
                                 onClick = onRequestSignIn,
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(4.dp),
                                 modifier = Modifier.fillMaxWidth().height(48.dp)
                             ) {
-                                Text("Sign in as Company or BMC to Submit / Approve Plans")
+                                Text("Sign In · Company / BMC")
                             }
                         }
                     }
@@ -175,58 +184,69 @@ fun PlanningScreen(
                                 item {
                                     EmptyWorkflowCard(
                                         icon = Icons.Default.Verified,
-                                        title = "No Active Overlaps",
-                                        subtitle = "All Western Line proposals are cleanly separated."
+                                        title = "No overlaps",
+                                        subtitle = "All routes separated."
                                     )
                                 }
                             } else {
                                 items(data.conflicts, key = { it.conflictId }) { conflict ->
                                     val alreadyHasPlan = data.jointPlans.any { it.roadId == conflict.roadId }
-                                    Card(
-                                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                        border = BorderStroke(1.2.dp, CriticalRed.copy(alpha = 0.45f)),
-                                        shape = RoundedCornerShape(12.dp),
+                                    Surface(
+                                        color = MaterialTheme.colorScheme.surface,
+                                        border = BorderStroke(1.dp, if (LocalIsDarkTheme.current) BentoPink.copy(alpha = 0.6f) else CriticalRed.copy(alpha = 0.55f)),
+                                        shape = RoundedCornerShape(20.dp),
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .testTag("conflict_card_${conflict.roadId}")
                                     ) {
-                                        Column(modifier = Modifier.padding(14.dp)) {
-                                            Row(
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                modifier = Modifier.fillMaxWidth()
-                                            ) {
-                                                Text(
-                                                    text = conflict.roadName,
-                                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                                    color = DeepNavy,
-                                                    modifier = Modifier.weight(1f)
-                                                )
-                                                StatusBadge("${conflict.proposalIds.size} PLANS")
-                                            }
-                                            Spacer(Modifier.height(4.dp))
-                                            Text(
-                                                text = "${conflict.agencies.joinToString(" + ")} • ${conflict.dateWindow}",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = SlateMuted
-                                            )
-                                            Spacer(Modifier.height(10.dp))
-                                            Button(
-                                                onClick = {
-                                                    viewModel?.createJointPlanFromConflict(conflict)
-                                                    selectedTab = 2
-                                                },
-                                                enabled = !alreadyHasPlan,
-                                                colors = ButtonDefaults.buttonColors(containerColor = InfraBlue),
-                                                shape = RoundedCornerShape(10.dp),
+                                        Row(modifier = Modifier.height(IntrinsicSize.Min)) {
+                                            Box(
                                                 modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .height(46.dp)
-                                                    .testTag("create_joint_plan_${conflict.roadId}")
-                                            ) {
-                                                Icon(Icons.Default.MergeType, contentDescription = null, modifier = Modifier.size(18.dp))
-                                                Spacer(Modifier.width(6.dp))
-                                                Text(if (alreadyHasPlan) "Combined in Joint Tab" else "Combine into 1 Joint Plan")
+                                                    .width(5.dp)
+                                                    .fillMaxHeight()
+                                                    .background(if (LocalIsDarkTheme.current) BentoPink else CriticalRed)
+                                            )
+                                            Column(modifier = Modifier.padding(12.dp).weight(1f)) {
+                                                Row(
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    modifier = Modifier.fillMaxWidth()
+                                                ) {
+                                                    Text(
+                                                        text = conflict.roadName,
+                                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                                        color = MaterialTheme.colorScheme.onSurface,
+                                                        modifier = Modifier.weight(1f)
+                                                    )
+                                                    StatusBadge("${conflict.proposalIds.size} PLANS")
+                                                }
+                                                Spacer(Modifier.height(3.dp))
+                                                Text(
+                                                    text = "${conflict.agencies.joinToString(" + ")} · ${conflict.dateWindow}",
+                                                    style = MonoCodeStyle,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                                Spacer(Modifier.height(8.dp))
+                                                Button(
+                                                    onClick = {
+                                                        viewModel?.createJointPlanFromConflict(conflict)
+                                                        selectedTab = 2
+                                                    },
+                                                    enabled = !alreadyHasPlan,
+                                                    colors = ButtonDefaults.buttonColors(
+                                                        containerColor = if (LocalIsDarkTheme.current) Color(0xFF0284C7) else InfraBlue,
+                                                        contentColor = Color.White,
+                                                        disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                                        disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    ),
+                                                    shape = RoundedCornerShape(4.dp),
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .height(44.dp)
+                                                        .testTag("create_joint_plan_${conflict.roadId}")
+                                                ) {
+                                                    Text(if (alreadyHasPlan) "Combined" else "Combine Plans")
+                                                }
                                             }
                                         }
                                     }
@@ -245,8 +265,8 @@ fun PlanningScreen(
                                 item {
                                     EmptyWorkflowCard(
                                         icon = Icons.Default.EventAvailable,
-                                        title = "No Joint Plans Yet",
-                                        subtitle = "Go to Overlaps to merge competing company plans into one dig."
+                                        title = "No joint plans",
+                                        subtitle = "Combine overlaps first."
                                     )
                                 }
                             } else {
@@ -254,39 +274,39 @@ fun PlanningScreen(
                                     val linkedProposals = data.proposals.filter { it.id in plan.proposalIds || it.roadId == plan.roadId }
                                     val phases = remember(linkedProposals) { DigSafeEngines.buildGanttPhases(linkedProposals) }
 
-                                    Card(
-                                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                        border = BorderStroke(1.dp, InfraBlue.copy(alpha = 0.4f)),
-                                        shape = RoundedCornerShape(12.dp),
+                                    Surface(
+                                        color = MaterialTheme.colorScheme.surface,
+                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                                        shape = RoundedCornerShape(20.dp),
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .testTag("joint_plan_card_${plan.planCode}")
                                     ) {
-                                        Column(modifier = Modifier.padding(14.dp)) {
+                                        Column(modifier = Modifier.padding(12.dp)) {
                                             Row(
                                                 horizontalArrangement = Arrangement.SpaceBetween,
                                                 verticalAlignment = Alignment.CenterVertically,
                                                 modifier = Modifier.fillMaxWidth()
                                             ) {
-                                                Text(plan.roadName, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = DeepNavy, modifier = Modifier.weight(1f))
+                                                Text(plan.roadName, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
                                                 StatusBadge(plan.status)
                                             }
                                             Spacer(Modifier.height(6.dp))
                                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                Surface(color = SuccessGreenContainer, shape = RoundedCornerShape(6.dp)) {
+                                                Surface(color = SuccessGreenContainer, shape = RoundedCornerShape(3.dp)) {
                                                     Text(
-                                                        text = "Saves ${plan.daysSaved} Days",
-                                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                                        text = "-${plan.daysSaved}d saved",
+                                                        style = MonoCodeStyle.copy(fontWeight = FontWeight.Bold),
                                                         color = SuccessGreen,
-                                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
                                                     )
                                                 }
-                                                Surface(color = GovSurfaceVariant, shape = RoundedCornerShape(6.dp)) {
+                                                Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(3.dp)) {
                                                     Text(
-                                                        text = "${plan.coordinatedDays}d combined",
-                                                        style = MaterialTheme.typography.labelMedium,
-                                                        color = SlateInk,
-                                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                                        text = "${plan.coordinatedDays}d total",
+                                                        style = MonoCodeStyle,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
                                                     )
                                                 }
                                             }
@@ -295,19 +315,20 @@ fun PlanningScreen(
                                                 JointGanttChart(phases = phases)
                                             }
                                             if (isBmc && plan.status != "APPROVED") {
-                                                Spacer(Modifier.height(12.dp))
+                                                Spacer(Modifier.height(10.dp))
                                                 Button(
                                                     onClick = { viewModel?.approveJointPlan(plan) },
-                                                    colors = ButtonDefaults.buttonColors(containerColor = SuccessGreen),
-                                                    shape = RoundedCornerShape(10.dp),
+                                                    colors = ButtonDefaults.buttonColors(
+                                                        containerColor = SuccessGreen,
+                                                        contentColor = Color.White
+                                                    ),
+                                                    shape = RoundedCornerShape(4.dp),
                                                     modifier = Modifier
                                                         .fillMaxWidth()
-                                                        .height(48.dp)
+                                                        .height(46.dp)
                                                         .testTag("approve_joint_plan_${plan.planCode}")
                                                 ) {
-                                                    Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
-                                                    Spacer(Modifier.width(6.dp))
-                                                    Text("BMC Approve & Post to Citizens")
+                                                    Text("Approve & Post")
                                                 }
                                             }
                                         }
@@ -364,11 +385,11 @@ private fun WorkflowStepperHeader(activeStep: Int) {
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 10.dp)
         ) {
-            StepDot("1", "Company + Docs", activeStep >= 1, activeStep == 1)
+            StepDot("1", "Docs", activeStep >= 1, activeStep == 1)
             StepDivider(activeStep >= 2)
-            StepDot("2", "BMC Review", activeStep >= 2, activeStep == 2)
+            StepDot("2", "BMC", activeStep >= 2, activeStep == 2)
             StepDivider(activeStep >= 3)
-            StepDot("3", "Live to Citizens", activeStep >= 3, activeStep == 3)
+            StepDot("3", "Live", activeStep >= 3, activeStep == 3)
         }
     }
 }
@@ -401,7 +422,7 @@ private fun StepDot(num: String, label: String, completed: Boolean, current: Boo
             style = MaterialTheme.typography.labelSmall.copy(
                 fontWeight = if (current) FontWeight.Bold else FontWeight.Medium
             ),
-            color = if (current) DeepNavy else SlateMuted
+            color = if (current) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -424,18 +445,20 @@ private fun CompactProposalCard(
     onApprove: () -> Unit
 ) {
     val docsVerified = proposal.technicalSpecs.contains("DOCS", ignoreCase = true)
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(
             1.dp,
-            if (proposal.status == "CONFLICT_DETECTED") CriticalRed.copy(alpha = 0.45f) else SlateBorder
+            if (proposal.status == "CONFLICT_DETECTED") {
+                if (LocalIsDarkTheme.current) BentoPink.copy(alpha = 0.65f) else CriticalRed.copy(alpha = 0.55f)
+            } else MaterialTheme.colorScheme.outline
         ),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(20.dp),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("proposal_card_${proposal.proposalCode}")
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
+        Column(modifier = Modifier.padding(12.dp)) {
             Row(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
@@ -462,7 +485,7 @@ private fun CompactProposalCard(
             Text(
                 text = proposal.projectName,
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                color = DeepNavy
+                color = MaterialTheme.colorScheme.onSurface
             )
             Text(
                 text = "${proposal.roadName} • ${proposal.agencyName}",
@@ -488,19 +511,20 @@ private fun CompactProposalCard(
                 )
             }
             if (showBmcApprove) {
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(8.dp))
                 Button(
                     onClick = onApprove,
-                    colors = ButtonDefaults.buttonColors(containerColor = SuccessGreen),
-                    shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = SuccessGreen,
+                        contentColor = Color.White
+                    ),
+                    shape = RoundedCornerShape(4.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(44.dp)
                         .testTag("bmc_approve_proposal_${proposal.proposalCode}")
                 ) {
-                    Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("BMC Approve & Post to Citizens")
+                    Text("Approve & Post")
                 }
             }
         }
@@ -509,22 +533,22 @@ private fun CompactProposalCard(
 
 @Composable
 private fun EmptyWorkflowCard(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, subtitle: String) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, SlateBorder),
-        shape = RoundedCornerShape(12.dp),
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        shape = RoundedCornerShape(4.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(24.dp)
+                .padding(20.dp)
         ) {
-            Icon(icon, contentDescription = null, tint = TealAccent, modifier = Modifier.size(36.dp))
-            Spacer(Modifier.height(8.dp))
-            Text(title, style = MaterialTheme.typography.titleSmall, color = DeepNavy)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = SlateMuted)
+            Icon(icon, contentDescription = null, tint = TealAccent, modifier = Modifier.size(28.dp))
+            Spacer(Modifier.height(6.dp))
+            Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -547,21 +571,59 @@ private fun ProposePlanWithDocsSheet(
         ContractorProfile?, Double, String
     ) -> Unit
 ) {
+    val isDark = LocalIsDarkTheme.current
     var step by remember { mutableIntStateOf(1) }
     var projectName by remember { mutableStateOf("") }
-    var agencyName by remember { mutableStateOf(defaultAgency.replace(" (Demo)", "")) }
-    var selectedRoad by remember { mutableStateOf(roads.first()) }
+    var agencyName by remember { mutableStateOf("") }
+    var selectedRoad by remember { mutableStateOf<RoadSegment?>(null) }
     var roadExpanded by remember { mutableStateOf(false) }
     var selectedCat by remember { mutableStateOf(UtilityCategory.WATER) }
-    var startDate by remember { mutableStateOf("2026-12-26") }
-    var endDate by remember { mutableStateOf("2027-01-12") }
-    var lengthStr by remember { mutableStateOf("400") }
-    var depthStr by remember { mutableStateOf("1.6") }
-    var costLakhsStr by remember { mutableStateOf("65") }
+    var startDateMillis by remember { mutableStateOf<Long?>(null) }
+    var endDateMillis by remember { mutableStateOf<Long?>(null) }
+    var showStartPicker by remember { mutableStateOf(false) }
+    var showEndPicker by remember { mutableStateOf(false) }
+    var lengthStr by remember { mutableStateOf("") }
+    var depthStr by remember { mutableStateOf("") }
+    var costLakhsStr by remember { mutableStateOf("") }
+
+    val startDate = remember(startDateMillis) { startDateMillis?.let(::formatUtcMillisToIso).orEmpty() }
+    val endDate = remember(endDateMillis) { endDateMillis?.let(::formatUtcMillisToIso).orEmpty() }
+    val computedDays = remember(startDateMillis, endDateMillis) {
+        val s = startDateMillis
+        val e = endDateMillis
+        if (s != null && e != null && e >= s) {
+            (TimeUnit.MILLISECONDS.toDays(e - s) + 1L).toInt().coerceAtLeast(1)
+        } else 0
+    }
+
+    val lengthVal = lengthStr.trim().toDoubleOrNull()
+    val depthVal = depthStr.trim().toDoubleOrNull()
+    val costVal = costLakhsStr.trim().toDoubleOrNull()
+    val dateRangeValid = startDateMillis != null && endDateMillis != null && endDateMillis!! >= startDateMillis!!
+    val isStep1Valid = projectName.trim().length >= 3 &&
+        agencyName.trim().length >= 2 &&
+        selectedRoad != null &&
+        dateRangeValid &&
+        lengthVal != null && lengthVal > 0.0 &&
+        depthVal != null && depthVal > 0.0 &&
+        costVal != null && costVal > 0.0
+
+    val step1Hint = when {
+        projectName.trim().length < 3 -> "Enter a work title (min 3 characters)"
+        agencyName.trim().length < 2 -> "Enter company or agency name"
+        selectedRoad == null -> "Select a road"
+        startDateMillis == null -> "Pick a start date from calendar"
+        endDateMillis == null -> "Pick an end date from calendar"
+        endDateMillis!! < startDateMillis!! -> "End date must be on or after start date"
+        lengthVal == null || lengthVal <= 0.0 -> "Enter trench length (m)"
+        depthVal == null || depthVal <= 0.0 -> "Enter trench depth (m)"
+        costVal == null || costVal <= 0.0 -> "Enter estimated cost (₹ L)"
+        else -> null
+    }
 
     // Mandatory Pre-Plan Documentation Checklist State
     val checkedDocs = remember { mutableStateListOf(false, false, false, false, false) }
-    var permitRefId by remember { mutableStateOf("BMC-DOC-2026-") }
+    var permitRefId by remember { mutableStateOf("") }
     var supervisorPhone by remember { mutableStateOf("") }
 
     val docsCompleted = checkedDocs.count { it }
@@ -585,11 +647,11 @@ private fun ProposePlanWithDocsSheet(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = if (step == 1) "Step 1 of 2 • Pipeline Plan" else "Step 2 of 2 • Pre-Plan Docs",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = DeepNavy
+                    text = if (step == 1) "1/2 · PLAN" else "2/2 · DOCS",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
-                StatusBadge(if (step == 1) "PLAN DETAILS" else "$docsCompleted/5 DOCS")
+                StatusBadge(if (step == 1) "DETAILS" else "$docsCompleted/5")
             }
 
             if (step == 1) {
@@ -606,8 +668,9 @@ private fun ProposePlanWithDocsSheet(
                     value = agencyName,
                     onValueChange = { agencyName = it },
                     label = { Text("Company / Agency Name") },
+                    placeholder = { Text(defaultAgency.replace(" (Demo)", "")) },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().testTag("proposal_agency_input")
                 )
 
                 ExposedDropdownMenuBox(
@@ -615,12 +678,13 @@ private fun ProposePlanWithDocsSheet(
                     onExpandedChange = { roadExpanded = !roadExpanded }
                 ) {
                     OutlinedTextField(
-                        value = "${selectedRoad.ward} — ${selectedRoad.name}",
+                        value = selectedRoad?.let { "${it.ward} — ${it.name}" }.orEmpty(),
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text("Western Line Road") },
+                        label = { Text("Road / Corridor") },
+                        placeholder = { Text("Select road") },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = roadExpanded) },
-                        modifier = Modifier.menuAnchor().fillMaxWidth()
+                        modifier = Modifier.menuAnchor().fillMaxWidth().testTag("proposal_road_selector")
                     )
                     ExposedDropdownMenu(
                         expanded = roadExpanded,
@@ -638,37 +702,95 @@ private fun ProposePlanWithDocsSheet(
                     }
                 }
 
-                // Utility Chips
+                // Utility Chips (clean short labels, horizontally scrollable so text never clips)
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
                 ) {
                     UtilityCategory.entries.forEach { cat ->
+                        val chipLabel = when (cat) {
+                            UtilityCategory.WATER -> "Water"
+                            UtilityCategory.ELECTRICITY -> "Power"
+                            UtilityCategory.TELECOM -> "Fibre"
+                            UtilityCategory.GAS -> "Gas"
+                            UtilityCategory.SEWERAGE -> "Sewer"
+                        }
                         FilterChip(
                             selected = selectedCat == cat,
-                            onClick = {
-                                selectedCat = cat
-                                depthStr = cat.defaultDepthM.toString()
-                            },
-                            label = { Text(cat.name.take(5), style = MaterialTheme.typography.labelSmall) }
+                            onClick = { selectedCat = cat },
+                            label = {
+                                Text(
+                                    text = chipLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1
+                                )
+                            }
                         )
                     }
                 }
 
+                // Calendar Date Pickers (read-only clickable fields)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = startDate,
-                        onValueChange = { startDate = it },
-                        label = { Text("Start Date") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                    OutlinedTextField(
-                        value = endDate,
-                        onValueChange = { endDate = it },
-                        label = { Text("End Date") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
+                    Box(modifier = Modifier.weight(1f)) {
+                        OutlinedTextField(
+                            value = if (startDate.isNotBlank()) IndianFormatters.formatIsoToIndianDate(startDate) else "",
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text("Start Date") },
+                            placeholder = { Text("Pick date") },
+                            trailingIcon = {
+                                Icon(
+                                    Icons.Default.CalendarMonth,
+                                    contentDescription = "Pick start date",
+                                    tint = if (isDark) Color(0xFF38BDF8) else InfraBlue,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth().testTag("proposal_start_date_field")
+                        )
+                        Box(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .clickable { showStartPicker = true }
+                                .testTag("proposal_start_date_picker_btn")
+                        )
+                    }
+                    Box(modifier = Modifier.weight(1f)) {
+                        OutlinedTextField(
+                            value = if (endDate.isNotBlank()) IndianFormatters.formatIsoToIndianDate(endDate) else "",
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text("End Date") },
+                            placeholder = { Text("Pick date") },
+                            isError = startDateMillis != null && endDateMillis != null && endDateMillis!! < startDateMillis!!,
+                            trailingIcon = {
+                                Icon(
+                                    Icons.Default.CalendarMonth,
+                                    contentDescription = "Pick end date",
+                                    tint = if (isDark) Color(0xFF38BDF8) else InfraBlue,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth().testTag("proposal_end_date_field")
+                        )
+                        Box(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .clickable { showEndPicker = true }
+                                .testTag("proposal_end_date_picker_btn")
+                        )
+                    }
+                }
+
+                if (computedDays > 0) {
+                    Text(
+                        text = "Duration: $computedDays ${if (computedDays == 1) "day" else "days"}",
+                        style = MonoCodeStyle,
+                        color = if (isDark) Color(0xFF2DD4BF) else TealAccent
                     )
                 }
 
@@ -677,65 +799,79 @@ private fun ProposePlanWithDocsSheet(
                         value = lengthStr,
                         onValueChange = { lengthStr = it },
                         label = { Text("Length (m)") },
+                        placeholder = { Text("e.g., 400") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f).testTag("proposal_length_input")
                     )
                     OutlinedTextField(
                         value = depthStr,
                         onValueChange = { depthStr = it },
                         label = { Text("Depth (m)") },
+                        placeholder = { Text("${selectedCat.defaultDepthM}") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f).testTag("proposal_depth_input")
                     )
                     OutlinedTextField(
                         value = costLakhsStr,
                         onValueChange = { costLakhsStr = it },
                         label = { Text("Est. (₹ L)") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        placeholder = { Text("e.g., 65") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f).testTag("proposal_cost_input")
+                    )
+                }
+
+                if (step1Hint != null) {
+                    Text(
+                        text = step1Hint,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (startDateMillis != null && endDateMillis != null && endDateMillis!! < startDateMillis!!) {
+                            CriticalRed
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
                     )
                 }
 
                 Button(
                     onClick = { step = 2 },
-                    enabled = projectName.trim().length >= 3,
-                    colors = ButtonDefaults.buttonColors(containerColor = InfraBlue),
+                    enabled = isStep1Valid,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (isDark) Color(0xFF0284C7) else InfraBlue,
+                        contentColor = Color.White,
+                        disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    ),
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(50.dp)
                         .testTag("proposal_next_docs_btn")
                 ) {
-                    Text("Next: Complete Pre-Plan Docs")
+                    Text("Next: Docs", fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.width(6.dp))
-                    Icon(Icons.Default.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
                 }
             } else {
                 Surface(
-                    color = InfraBlueLight,
-                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                    shape = RoundedCornerShape(4.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(12.dp)
-                    ) {
-                        Icon(Icons.Default.FactCheck, contentDescription = null, tint = InfraBlue, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = "Confirm all 5 mandatory pre-plan documents before sending to BMC.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = DeepNavy
-                        )
-                    }
+                    Text(
+                        text = "Check all 5 docs to submit.",
+                        style = MonoCodeStyle,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(10.dp)
+                    )
                 }
 
                 PRE_PLAN_DOCUMENTS.forEachIndexed { idx, docLabel ->
                     Surface(
-                        color = if (checkedDocs[idx]) SuccessGreenContainer.copy(alpha = 0.6f) else GovSurfaceVariant,
+                        color = if (checkedDocs[idx]) SuccessGreenContainer.copy(alpha = 0.6f) else MaterialTheme.colorScheme.surfaceVariant,
                         shape = RoundedCornerShape(8.dp),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -753,7 +889,7 @@ private fun ProposePlanWithDocsSheet(
                             Text(
                                 text = docLabel,
                                 style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                                color = DeepNavy
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -764,6 +900,7 @@ private fun ProposePlanWithDocsSheet(
                         value = permitRefId,
                         onValueChange = { permitRefId = it },
                         label = { Text("Document Ref / NOC No.") },
+                        placeholder = { Text("e.g., BMC-DOC-2026-041") },
                         singleLine = true,
                         modifier = Modifier.weight(1.2f).testTag("preplan_ref_input")
                     )
@@ -788,38 +925,109 @@ private fun ProposePlanWithDocsSheet(
                     }
                     Button(
                         onClick = {
+                            val road = selectedRoad ?: return@Button
                             val docSummary = "DOCS [5/5] Ref: ${permitRefId.trim()} | Contact: ${supervisorPhone.ifBlank { "On File" }} | All 5 BMC pre-plan docs verified"
                             onSubmit(
                                 projectName.trim(),
-                                "${selectedCat.label} work on ${selectedRoad.name}",
+                                "${selectedCat.label} work on ${road.name}",
                                 selectedCat,
                                 agencyName.trim(),
-                                selectedRoad,
+                                road,
                                 startDate.trim(),
                                 endDate.trim(),
-                                18,
-                                lengthStr.toDoubleOrNull() ?: 350.0,
+                                computedDays.coerceAtLeast(1),
+                                lengthVal ?: 0.0,
                                 1.4,
-                                depthStr.toDoubleOrNull() ?: selectedCat.defaultDepthM,
+                                depthVal ?: selectedCat.defaultDepthM,
                                 contractors.firstOrNull(),
-                                (costLakhsStr.toDoubleOrNull() ?: 60.0) * 100_000.0,
+                                (costVal ?: 0.0) * 100_000.0,
                                 docSummary
                             )
                         },
-                        enabled = allDocsReady,
-                        colors = ButtonDefaults.buttonColors(containerColor = SuccessGreen),
+                        enabled = allDocsReady && selectedRoad != null,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = SuccessGreen,
+                            contentColor = Color.White,
+                            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        ),
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier
                             .weight(1.7f)
                             .height(50.dp)
                             .testTag("submit_proposal_confirm_btn")
                     ) {
-                        Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Submit to BMC")
+                        Text("Send to BMC", fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
         }
     }
+
+    if (showStartPicker) {
+        val datePickerState = rememberDatePickerState(initialSelectedDateMillis = startDateMillis)
+        DatePickerDialog(
+            onDismissRequest = { showStartPicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val picked = datePickerState.selectedDateMillis
+                        if (picked != null) {
+                            startDateMillis = picked
+                            if (endDateMillis != null && endDateMillis!! < picked) {
+                                endDateMillis = picked
+                            }
+                        }
+                        showStartPicker = false
+                    }
+                ) {
+                    Text("OK")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showStartPicker = false }) {
+                    Text("Cancel")
+                }
+            }
+        ) {
+            DatePicker(state = datePickerState)
+        }
+    }
+
+    if (showEndPicker) {
+        val datePickerState = rememberDatePickerState(
+            initialSelectedDateMillis = endDateMillis ?: startDateMillis
+        )
+        DatePickerDialog(
+            onDismissRequest = { showEndPicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val picked = datePickerState.selectedDateMillis
+                        if (picked != null) {
+                            endDateMillis = picked
+                        }
+                        showEndPicker = false
+                    }
+                ) {
+                    Text("OK")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEndPicker = false }) {
+                    Text("Cancel")
+                }
+            }
+        ) {
+            DatePicker(state = datePickerState)
+        }
+    }
+}
+
+private fun formatUtcMillisToIso(millis: Long): String {
+    val formatter = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+    formatter.timeZone = TimeZone.getTimeZone("UTC")
+    return formatter.format(Date(millis))
 }

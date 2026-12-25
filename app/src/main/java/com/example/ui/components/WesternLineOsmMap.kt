@@ -10,8 +10,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
@@ -23,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.CachePolicy
 import coil.request.ImageRequest
+import com.example.data.RoadGeometryResolver
 import com.example.data.RoadSegment
 import com.example.ui.theme.*
 import kotlin.math.*
@@ -53,7 +57,7 @@ object WebMercator {
         val newY = cy - dyPx
         val n = 2.0.pow(zoom)
         val worldSize = n * tileSizePx
-        val newLng = ((newX / worldSize) * 360.0 - 180.0).coerceIn(72.72, 72.98)
+        val newLng = ((newX / worldSize) * 360.0 - 180.0).coerceIn(72.72, 73.18)
         val mercN = PI * (1.0 - 2.0 * (newY / worldSize))
         val newLat = Math.toDegrees(atan(sinh(mercN))).coerceIn(18.88, 19.28)
         return newLat to newLng
@@ -68,14 +72,15 @@ object WebMercator {
     }
 }
 
-val MapActiveOrange = Color(0xFFEA580C)
-val MapUpcomingBlue = Color(0xFF2563EB)
-val MapClearTeal = Color(0xFF0D9488)
-val MapConflictRed = Color(0xFFDC2626)
+val MapActiveOrange = Color(0xFFF97316)   // Vivid Orange for Active work
+val MapUpcomingPurple = Color(0xFF7C3AED) // Distinct Royal Purple for Upcoming work
+val MapClearTeal = Color(0xFF0D9488)      // Clear / Restored / Done
+val MapConflictRed = Color(0xFFDC2626)    // Overlap Conflict
 
 /**
- * Interactive real OpenStreetMap slippy-tile basemap for Mumbai Western Line
- * with exact GPS-projected roadwork & underground pipeline polylines.
+ * Interactive real OpenStreetMap slippy-tile basemap for Mumbai corridors
+ * with road-snapped curved polylines (via OSRM + multi-point Mumbai street fallbacks)
+ * and accurate multi-segment tap hit-testing.
  */
 @Composable
 fun WesternLineOsmMap(
@@ -102,28 +107,40 @@ fun WesternLineOsmMap(
     val baseTilePx = with(density) { 256.dp.toPx() }
     var viewportSize by remember { mutableStateOf(IntSize.Zero) }
 
-    // Keep latest camera values in State so gesture pointerInput never resets mid-drag
+    // Immediately load curved fallback paths, then asynchronously snap to exact OSM streets via OSRM
+    var roadPaths by remember(roads) {
+        mutableStateOf(roads.associate { it.roadCode to RoadGeometryResolver.immediatePathFor(it) })
+    }
+    LaunchedEffect(roads) {
+        if (roads.isNotEmpty()) {
+            roadPaths = RoadGeometryResolver.resolveRoadPaths(context, roads)
+        }
+    }
+
+    // Keep latest values in State so gesture pointerInput never resets mid-drag
     val latestLat by rememberUpdatedState(centerLat)
     val latestLng by rememberUpdatedState(centerLng)
     val latestZoom by rememberUpdatedState(zoomLevel)
     val latestRoads by rememberUpdatedState(roads)
+    val latestPaths by rememberUpdatedState(roadPaths)
     val latestOnCameraChange by rememberUpdatedState(onCameraChange)
     val latestOnRoadTapped by rememberUpdatedState(onRoadTapped)
 
-    val tileZ = zoomLevel.roundToInt().coerceIn(11, 16)
+    val isDark = LocalIsDarkTheme.current
+    val tileZ = zoomLevel.roundToInt().coerceIn(10, 16)
     val scaleFactor = 2.0.pow((zoomLevel - tileZ).toDouble()).toFloat()
     val renderedTilePx = (baseTilePx * scaleFactor).coerceAtLeast(128f)
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFFE9ECEF))
+            .background(if (isDark) Color(0xFF0F172A) else Color(0xFFE9ECEF))
             .clipToBounds()
             .onSizeChanged { viewportSize = it }
             .pointerInput(Unit) {
                 detectTransformGestures { _, pan, zoom, _ ->
                     val zoomDelta = if (zoom > 0f) ln(zoom.toDouble()) / ln(2.0) else 0.0
-                    val updatedZoom = (latestZoom + zoomDelta.toFloat()).coerceIn(11.6f, 15.6f)
+                    val updatedZoom = (latestZoom + zoomDelta.toFloat()).coerceIn(10.5f, 16.0f)
                     val (nextLat, nextLng) = WebMercator.worldPxDeltaToLatLng(
                         centerLat = latestLat,
                         centerLng = latestLng,
@@ -149,18 +166,20 @@ fun WesternLineOsmMap(
                     var bestDist = Double.MAX_VALUE
 
                     for (road in latestRoads) {
-                        val s = WebMercator.parseCoord(road.startCoord) ?: continue
-                        val e = WebMercator.parseCoord(road.endCoord) ?: continue
-                        val (sx, sy) = WebMercator.latLngToWorldPx(s.first, s.second, latestZoom.toDouble(), baseTilePx.toDouble())
-                        val (ex, ey) = WebMercator.latLngToWorldPx(e.first, e.second, latestZoom.toDouble(), baseTilePx.toDouble())
-                        val p1x = sx - centerWorldX + halfW
-                        val p1y = sy - centerWorldY + halfH
-                        val p2x = ex - centerWorldX + halfW
-                        val p2y = ey - centerWorldY + halfH
-                        val d = pointToSegmentDistPx(tap.x.toDouble(), tap.y.toDouble(), p1x, p1y, p2x, p2y)
-                        if (d < bestDist) {
-                            bestDist = d
-                            bestRoad = road
+                        val geoPts = latestPaths[road.roadCode] ?: RoadGeometryResolver.immediatePathFor(road)
+                        if (geoPts.size < 2) continue
+                        val screenPts = geoPts.map { (lat, lng) ->
+                            val (wx, wy) = WebMercator.latLngToWorldPx(lat, lng, latestZoom.toDouble(), baseTilePx.toDouble())
+                            (wx - centerWorldX + halfW) to (wy - centerWorldY + halfH)
+                        }
+                        for (i in 0 until screenPts.lastIndex) {
+                            val (p1x, p1y) = screenPts[i]
+                            val (p2x, p2y) = screenPts[i + 1]
+                            val d = pointToSegmentDistPx(tap.x.toDouble(), tap.y.toDouble(), p1x, p1y, p2x, p2y)
+                            if (d < bestDist) {
+                                bestDist = d
+                                bestRoad = road
+                            }
                         }
                     }
 
@@ -208,14 +227,23 @@ fun WesternLineOsmMap(
                             contentScale = ContentScale.FillBounds,
                             modifier = Modifier
                                 .offset { IntOffset(leftPx, topPx) }
-                                .size(tileSizeDp + 1.dp) // +1dp eliminates subpixel seams between tiles
+                                .size(tileSizeDp + 1.dp)
                         )
                     }
                 }
             }
         }
 
-        // Layer 2: Exact Web-Mercator Projected Roadwork & Underground Pipeline Vector Overlay
+        // Subtle dark-mode dim overlay so bright OSM tiles remain comfortable at night
+        if (isDark) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0xFF0B1320).copy(alpha = 0.42f))
+            )
+        }
+
+        // Layer 2: Exact Web-Mercator Projected Curved Road Polylines & Underground Pipelines
         Canvas(modifier = Modifier.fillMaxSize()) {
             val halfW = size.width / 2.0
             val halfH = size.height / 2.0
@@ -232,10 +260,16 @@ fun WesternLineOsmMap(
             }
 
             roads.forEach { road ->
-                val s = WebMercator.parseCoord(road.startCoord) ?: return@forEach
-                val e = WebMercator.parseCoord(road.endCoord) ?: return@forEach
-                val p1 = project(s.first, s.second)
-                val p2 = project(e.first, e.second)
+                val geoPts = roadPaths[road.roadCode] ?: RoadGeometryResolver.immediatePathFor(road)
+                if (geoPts.size < 2) return@forEach
+                val pts = geoPts.map { (lat, lng) -> project(lat, lng) }
+
+                val path = Path().apply {
+                    moveTo(pts.first().x, pts.first().y)
+                    for (i in 1 until pts.size) {
+                        lineTo(pts[i].x, pts[i].y)
+                    }
+                }
 
                 val isSelected = road.roadCode == selectedRoadCode
                 val isConflict = road.roadCode in conflictRoadIds
@@ -245,86 +279,100 @@ fun WesternLineOsmMap(
                 val lineColor = when {
                     isConflict -> MapConflictRed
                     isActive -> MapActiveOrange
-                    isUpcoming -> MapUpcomingBlue
+                    isUpcoming -> MapUpcomingPurple
                     else -> MapClearTeal
                 }
 
                 val strokeW = if (isSelected) 11.dp.toPx() else 7.5.dp.toPx()
                 val casingW = strokeW + 4.dp.toPx()
 
-                // Soft selection glow halo
+                // Soft selection glow halo following road curve
                 if (isSelected) {
-                    drawLine(
+                    drawPath(
+                        path = path,
                         color = lineColor.copy(alpha = 0.28f),
-                        start = p1,
-                        end = p2,
-                        strokeWidth = strokeW + 12.dp.toPx(),
-                        cap = StrokeCap.Round
+                        style = Stroke(
+                            width = strokeW + 12.dp.toPx(),
+                            cap = StrokeCap.Round,
+                            join = StrokeJoin.Round
+                        )
                     )
                 }
 
-                // Crisp white cartographic casing so roadwork lines stand out cleanly over OSM streets
-                drawLine(
+                // Crisp white cartographic casing so actual roads stand out cleanly over OSM streets
+                drawPath(
+                    path = path,
                     color = Color.White.copy(alpha = 0.92f),
-                    start = p1,
-                    end = p2,
-                    strokeWidth = casingW,
-                    cap = StrokeCap.Round
+                    style = Stroke(
+                        width = casingW,
+                        cap = StrokeCap.Round,
+                        join = StrokeJoin.Round
+                    )
                 )
 
-                // Bold primary corridor work line
-                drawLine(
+                // Bold primary road-following polyline
+                drawPath(
+                    path = path,
                     color = lineColor,
-                    start = p1,
-                    end = p2,
-                    strokeWidth = strokeW,
-                    cap = StrokeCap.Round
+                    style = Stroke(
+                        width = strokeW,
+                        cap = StrokeCap.Round,
+                        join = StrokeJoin.Round
+                    )
                 )
 
-                // Subtle endpoint pins
+                // Subtle start/end pins
                 val pinR = if (isSelected) 5.dp.toPx() else 3.5.dp.toPx()
-                drawCircle(Color.White, radius = pinR + 1.5.dp.toPx(), center = p1)
-                drawCircle(lineColor, radius = pinR, center = p1)
-                drawCircle(Color.White, radius = pinR + 1.5.dp.toPx(), center = p2)
-                drawCircle(lineColor, radius = pinR, center = p2)
+                val pStart = pts.first()
+                val pEnd = pts.last()
+                drawCircle(Color.White, radius = pinR + 1.5.dp.toPx(), center = pStart)
+                drawCircle(lineColor, radius = pinR, center = pStart)
+                drawCircle(Color.White, radius = pinR + 1.5.dp.toPx(), center = pEnd)
+                drawCircle(lineColor, radius = pinR, center = pEnd)
 
-                // Conflict indicator pulse at road midpoint
+                // Conflict indicator pulse at true polyline midpoint
                 if (isConflict) {
-                    val mid = Offset((p1.x + p2.x) / 2f, (p1.y + p2.y) / 2f)
+                    val mid = pts[pts.size / 2]
                     drawCircle(MapConflictRed.copy(alpha = 0.24f), radius = 15.dp.toPx(), center = mid)
                     drawCircle(Color.White, radius = 6.5.dp.toPx(), center = mid)
                     drawCircle(MapConflictRed, radius = 4.5.dp.toPx(), center = mid)
                 }
 
-                // Optional parallel underground pipeline lines (offset cleanly perpendicular to road)
+                // Optional parallel underground pipeline curves following road geometry
                 if (showPipelines) {
-                    val dx = p2.x - p1.x
-                    val dy = p2.y - p1.y
-                    val len = hypot(dx, dy).coerceAtLeast(1f)
-                    val nx = -dy / len
-                    val ny = dx / len
                     var idx = 1
 
                     fun drawPipe(enabled: Boolean, key: String, pipeCol: Color) {
                         if (enabled && road.utilities.contains(key)) {
                             val offsetDist = (casingW / 2f) + (idx * 5.dp.toPx())
-                            val o1 = Offset(p1.x + nx * offsetDist, p1.y + ny * offsetDist)
-                            val o2 = Offset(p2.x + nx * offsetDist, p2.y + ny * offsetDist)
-                            drawLine(
-                                color = Color.White.copy(alpha = 0.85f),
-                                start = o1,
-                                end = o2,
-                                strokeWidth = 4.2.dp.toPx(),
-                                cap = StrokeCap.Round
-                            )
-                            drawLine(
-                                color = pipeCol,
-                                start = o1,
-                                end = o2,
-                                strokeWidth = 2.6.dp.toPx(),
-                                cap = StrokeCap.Round,
-                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 6f), 0f)
-                            )
+                            val offsetPts = offsetPolyline(pts, offsetDist)
+                            if (offsetPts.size >= 2) {
+                                val pipePath = Path().apply {
+                                    moveTo(offsetPts.first().x, offsetPts.first().y)
+                                    for (i in 1 until offsetPts.size) {
+                                        lineTo(offsetPts[i].x, offsetPts[i].y)
+                                    }
+                                }
+                                drawPath(
+                                    path = pipePath,
+                                    color = Color.White.copy(alpha = 0.85f),
+                                    style = Stroke(
+                                        width = 4.2.dp.toPx(),
+                                        cap = StrokeCap.Round,
+                                        join = StrokeJoin.Round
+                                    )
+                                )
+                                drawPath(
+                                    path = pipePath,
+                                    color = pipeCol,
+                                    style = Stroke(
+                                        width = 2.6.dp.toPx(),
+                                        cap = StrokeCap.Round,
+                                        join = StrokeJoin.Round,
+                                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 6f), 0f)
+                                    )
+                                )
+                            }
                             idx++
                         }
                     }
@@ -337,6 +385,20 @@ fun WesternLineOsmMap(
                 }
             }
         }
+    }
+}
+
+private fun offsetPolyline(pts: List<Offset>, distance: Float): List<Offset> {
+    if (pts.size < 2) return pts
+    return pts.indices.map { i ->
+        val prev = pts[(i - 1).coerceAtLeast(0)]
+        val next = pts[(i + 1).coerceAtMost(pts.lastIndex)]
+        val dx = next.x - prev.x
+        val dy = next.y - prev.y
+        val len = hypot(dx, dy).coerceAtLeast(1f)
+        val nx = -dy / len
+        val ny = dx / len
+        Offset(pts[i].x + nx * distance, pts[i].y + ny * distance)
     }
 }
 

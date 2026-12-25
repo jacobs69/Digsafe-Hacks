@@ -7,9 +7,11 @@ import androidx.lifecycle.viewModelScope
 import com.example.data.*
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val TAG = "DigSafeViewModel"
 
@@ -35,7 +37,9 @@ data class DigSafeWorkspaceData(
     val notifications: List<AppNotification> = emptyList(),
     val auditLogs: List<AuditLog> = emptyList(),
     val conflicts: List<ConflictAlert> = emptyList(),
-    val wardReiMetrics: List<WardReiMetric> = emptyList()
+    val wardReiMetrics: List<WardReiMetric> = emptyList(),
+    val restorationHistory: List<ContractorRestorationHistory> = emptyList(),
+    val citizenRatings: List<CitizenQualityRating> = emptyList()
 ) {
     val activeRole: UserRole get() = profile.roleEnum
     val totalRoads: Int get() = roads.size
@@ -43,7 +47,8 @@ data class DigSafeWorkspaceData(
     val upcomingExcavations: Int get() = proposals.count { it.status in listOf("SUBMITTED", "CONFLICT_DETECTED", "IN_COORDINATION", "APPROVED") }
     val needingCoordination: Int get() = conflicts.size
     val awaitingApproval: Int get() = proposals.count { it.status in listOf("SUBMITTED", "IN_COORDINATION") } + jointPlans.count { it.status == "DRAFT" }
-    val ongoingRestoration: Int get() = proposals.count { it.status == "RESTORATION" } + inspections.count { it.status == "PENDING" }
+    val ongoingRestoration: Int get() = proposals.count { it.status == "RESTORATION" } +
+        inspections.count { it.status in listOf("PENDING", "PENDING_INSPECTION") }
     val delayedProjects: Int get() = proposals.count { it.reportedProgressPct - it.verifiedProgressPct >= 15 } + financialAlerts.count { it.severity == "HIGH" && it.reviewStatus != "RESOLVED" }
     val repeatHotspots: Int get() = roads.count { it.excavationCount >= 4 }
     val totalSanctionedInr: Double get() = contracts.sumOf { it.revisedAmountInr }
@@ -66,10 +71,19 @@ sealed interface TenderAiState {
     data class Error(val message: String) : TenderAiState
 }
 
+sealed interface RestorationVisionState {
+    data object Idle : RestorationVisionState
+    data object Loading : RestorationVisionState
+    data class Success(val assessment: RestorationAiAssessment) : RestorationVisionState
+    data class Error(val message: String) : RestorationVisionState
+}
+
 data class ChatTurn(
     val isUser: Boolean,
     val text: String,
-    val timestamp: String
+    val timestamp: String,
+    val matchedKeywords: List<String> = emptyList(),
+    val sourceLabel: String = ""
 )
 
 class DigSafeViewModel(
@@ -98,6 +112,9 @@ class DigSafeViewModel(
 
     private val _visionAiState = MutableStateFlow<AiStreamState>(AiStreamState.Idle)
     val visionAiState: StateFlow<AiStreamState> = _visionAiState.asStateFlow()
+
+    private val _restorationVisionState = MutableStateFlow<RestorationVisionState>(RestorationVisionState.Idle)
+    val restorationVisionState: StateFlow<RestorationVisionState> = _restorationVisionState.asStateFlow()
 
     init {
         viewModelScope.launch {
@@ -135,32 +152,40 @@ class DigSafeViewModel(
         repository.observeCitizenReports(currentUserId),
         repository.observeTrafficAdvisories(currentUserId),
         repository.observeNotifications(currentUserId),
-        repository.observeAuditLogs(currentUserId)
-    ) { citizen, traffic, notifications, logs ->
-        GroupC(citizen, traffic, notifications, logs)
+        repository.observeAuditLogs(currentUserId),
+        repository.observeCitizenRatings(currentUserId)
+    ) { citizen, traffic, notifications, logs, ratings ->
+        GroupC(citizen, traffic, notifications, logs, ratings)
     }
 
     val workspaceState: StateFlow<WorkspaceState> = combine(coreGroupA, coreGroupB, coreGroupC) { a, b, c ->
-        val hasWesternLine = a.roads.any { it.roadCode.startsWith("WL-ROAD-") }
-        val activeRoads = if (hasWesternLine) a.roads.filter { it.roadCode.startsWith("WL-ROAD-") } else a.roads
+        val hasMumbaiCorridors = a.roads.any {
+            it.roadCode.startsWith("WL-ROAD-") || it.roadCode.startsWith("CL-ROAD-") || it.roadCode.startsWith("HL-ROAD-")
+        }
+        val activeRoads = if (hasMumbaiCorridors) {
+            a.roads.filter {
+                it.roadCode.startsWith("WL-ROAD-") || it.roadCode.startsWith("CL-ROAD-") || it.roadCode.startsWith("HL-ROAD-")
+            }
+        } else a.roads
         val activeRoadCodes = activeRoads.map { it.roadCode }.toSet()
-        val activeProposals = if (hasWesternLine) a.proposals.filter { it.roadId in activeRoadCodes } else a.proposals
-        val activeContracts = if (hasWesternLine) a.contracts.filter { it.roadId in activeRoadCodes } else a.contracts
+        val activeProposals = if (hasMumbaiCorridors) a.proposals.filter { it.roadId in activeRoadCodes } else a.proposals
+        val activeContracts = if (hasMumbaiCorridors) a.contracts.filter { it.roadId in activeRoadCodes } else a.contracts
         val activeContractIds = activeContracts.map { it.id }.toSet()
-        val activeContractors = if (hasWesternLine) {
+        val activeContractors = if (hasMumbaiCorridors) {
             b.contractors.filter { it.id.startsWith("WL-CONT-") }.ifEmpty { b.contractors }
         } else b.contractors
-        val activeAmendments = if (hasWesternLine) b.amendments.filter { it.contractId in activeContractIds } else b.amendments
-        val activeProgress = if (hasWesternLine) b.progress.filter { it.roadId in activeRoadCodes } else b.progress
-        val activeAdvisories = if (hasWesternLine) c.traffic.filter { it.roadId in activeRoadCodes } else c.traffic
-        val activeCitizenReports = if (hasWesternLine) c.citizen.filter { it.roadId in activeRoadCodes } else c.citizen
-        val activeInspections = if (hasWesternLine) b.inspections.filter { it.roadId in activeRoadCodes } else b.inspections
-        val activeAlerts = if (hasWesternLine) b.alerts.filter { it.roadId in activeRoadCodes } else b.alerts
+        val activeAmendments = if (hasMumbaiCorridors) b.amendments.filter { it.contractId in activeContractIds } else b.amendments
+        val activeProgress = if (hasMumbaiCorridors) b.progress.filter { it.roadId in activeRoadCodes } else b.progress
+        val activeAdvisories = if (hasMumbaiCorridors) c.traffic.filter { it.roadId in activeRoadCodes } else c.traffic
+        val activeCitizenReports = if (hasMumbaiCorridors) c.citizen.filter { it.roadId in activeRoadCodes } else c.citizen
+        val activeInspections = if (hasMumbaiCorridors) b.inspections.filter { it.roadId in activeRoadCodes } else b.inspections
+        val activeAlerts = if (hasMumbaiCorridors) b.alerts.filter { it.roadId in activeRoadCodes } else b.alerts
 
         val sortedRoads = activeRoads.sortedBy { it.roadCode }
         val sortedProposals = activeProposals.sortedBy { it.proposalCode }
         val conflicts = DigSafeEngines.detectConflicts(sortedRoads, sortedProposals)
         val wardRei = DigSafeEngines.computeWardReiMetrics(sortedRoads)
+        val restorationHistory = DigSafeEngines.computeContractorRestorationHistory(activeInspections)
 
         WorkspaceState.Ready(
             DigSafeWorkspaceData(
@@ -191,10 +216,12 @@ class DigSafeViewModel(
                 notifications = c.notifications.sortedByDescending { it.createdAt?.seconds ?: 0L },
                 auditLogs = c.logs.sortedByDescending { it.createdAt?.seconds ?: 0L },
                 conflicts = conflicts,
-                wardReiMetrics = wardRei
+                wardReiMetrics = wardRei,
+                restorationHistory = restorationHistory,
+                citizenRatings = c.ratings.sortedByDescending { it.createdAt?.seconds ?: 0L }
             )
         ) as WorkspaceState
-    }.catch { error ->
+    }.flowOn(Dispatchers.Default).catch { error ->
         val firestoreError = generateSequence(error) { it.cause }
             .filterIsInstance<FirebaseFirestoreException>()
             .firstOrNull()
@@ -361,7 +388,9 @@ class DigSafeViewModel(
         quantity: String,
         labour: String,
         issues: String,
-        evidenceTag: String
+        evidenceTag: String,
+        photoTag: String = "",
+        photoBase64: String = ""
     ) {
         if (summary.trim().length < 3) {
             _snackbarMessage.value = "Please enter a brief work summary."
@@ -380,16 +409,40 @@ class DigSafeViewModel(
                 labourEquipment = labour,
                 issues = issues,
                 evidenceTag = evidenceTag,
-                role = currentRole()
+                role = currentRole(),
+                photoTag = photoTag,
+                photoBase64 = photoBase64
             ).onSuccess {
                 val gap = reportedPct - verifiedPct
+                val photoSuffix = if (photoBase64.isNotBlank()) " (photo saved to Firebase)" else ""
                 _snackbarMessage.value = if (gap >= 15) {
-                    "Progress logged — Discrepancy Alert (+${gap}%) auto-triggered for Auditor review!"
+                    "Progress logged — Discrepancy Alert (+${gap}%) auto-triggered$photoSuffix!"
                 } else {
-                    "Daily progress logged for ${proposal.proposalCode}."
+                    "Daily progress saved to Firebase for ${proposal.proposalCode}$photoSuffix."
                 }
             }.onFailure {
                 _snackbarMessage.value = it.localizedMessage ?: "Failed to submit progress."
+            }
+        }
+    }
+
+    fun uploadRestorationPhotos(
+        inspection: RestorationInspection,
+        beforeTag: String,
+        duringTag: String,
+        afterTag: String
+    ) {
+        viewModelScope.launch {
+            repository.uploadRestorationPhotos(
+                inspection = inspection,
+                beforePhotoTag = beforeTag,
+                duringPhotoTag = duringTag,
+                afterPhotoTag = afterTag,
+                role = currentRole()
+            ).onSuccess {
+                _snackbarMessage.value = "3-photo evidence saved for ${inspection.inspectionCode}."
+            }.onFailure {
+                _snackbarMessage.value = it.localizedMessage ?: "Photo record update failed."
             }
         }
     }
@@ -398,22 +451,35 @@ class DigSafeViewModel(
         inspection: RestorationInspection,
         newStatus: String,
         checklistCount: Int,
+        qualityScore: Int,
         notes: String,
-        aiObservation: String? = null
+        aiObservation: String? = null,
+        surfaceCracks: String? = null,
+        unevenPatches: String? = null,
+        exposedDebris: String? = null,
+        missingFinishing: String? = null,
+        beforeAfterDiff: String? = null
     ) {
+        val statusEnum = RestorationStatus.safeFrom(newStatus)
         viewModelScope.launch {
             repository.decideRestorationInspection(
                 inspection = inspection,
                 newStatus = newStatus,
                 checklistCompleted = checklistCount,
+                qualityScore = qualityScore,
                 notes = notes,
                 aiObservation = aiObservation,
+                surfaceCracks = surfaceCracks,
+                unevenPatches = unevenPatches,
+                exposedDebris = exposedDebris,
+                missingFinishing = missingFinishing,
+                beforeAfterDiff = beforeAfterDiff,
                 role = currentRole()
             ).onSuccess {
-                _snackbarMessage.value = if (newStatus == "APPROVED") {
-                    "Restoration approved! ${inspection.roadId} marked RESTORED and reopened on Public Portal."
+                _snackbarMessage.value = if (statusEnum == RestorationStatus.PASSED || statusEnum == RestorationStatus.REINSPECTION_COMPLETED) {
+                    "${inspection.inspectionCode} verified (${statusEnum.label}, QS $qualityScore). Contractor history updated."
                 } else {
-                    "Inspection ${inspection.inspectionCode} marked $newStatus."
+                    "${inspection.inspectionCode} marked ${statusEnum.label} (QS $qualityScore)."
                 }
             }.onFailure {
                 _snackbarMessage.value = it.localizedMessage ?: "Inspection update failed."
@@ -421,15 +487,31 @@ class DigSafeViewModel(
         }
     }
 
-    fun submitCitizenReport(road: RoadSegment, category: CitizenIssueCategory, description: String, reporter: String) {
+    fun submitCitizenReport(
+        road: RoadSegment,
+        category: CitizenIssueCategory,
+        description: String,
+        reporter: String,
+        photoTag: String = "",
+        photoBase64: String = ""
+    ) {
         if (description.trim().length < 6) {
             _snackbarMessage.value = "Please describe the roadwork issue (at least 6 characters)."
             return
         }
         viewModelScope.launch {
-            repository.submitCitizenReport(road, category, description, reporter, currentRole())
-                .onSuccess { _snackbarMessage.value = "Citizen report submitted for ${road.name} (queued for verification)." }
-                .onFailure { _snackbarMessage.value = it.localizedMessage ?: "Submission failed." }
+            repository.submitCitizenReport(
+                road = road,
+                category = category,
+                description = description,
+                reporterName = reporter,
+                role = currentRole(),
+                photoTag = photoTag,
+                photoBase64 = photoBase64
+            ).onSuccess {
+                val suffix = if (photoBase64.isNotBlank()) " with photo saved to Firebase." else " (saved to Firebase)."
+                _snackbarMessage.value = "Citizen report submitted for ${road.name}$suffix"
+            }.onFailure { _snackbarMessage.value = it.localizedMessage ?: "Submission failed." }
         }
     }
 
@@ -446,6 +528,14 @@ class DigSafeViewModel(
             repository.publishTrafficAdvisory(advisory, currentRole())
                 .onSuccess { _snackbarMessage.value = "Traffic Advisory ${advisory.advisoryCode} is now LIVE on Citizen Portal." }
                 .onFailure { _snackbarMessage.value = it.localizedMessage ?: "Failed to publish advisory." }
+        }
+    }
+
+    fun saveDraftAdvisory(simulation: TrafficImpactResult) {
+        viewModelScope.launch {
+            repository.createDraftTrafficAdvisory(simulation, currentRole())
+                .onSuccess { _snackbarMessage.value = "Saved ${simulation.scenario.shortCode} draft advisory for ${simulation.targetRoad.name}." }
+                .onFailure { _snackbarMessage.value = it.localizedMessage ?: "Failed to save draft advisory." }
         }
     }
 
@@ -490,32 +580,88 @@ class DigSafeViewModel(
         _chatHistory.value = _chatHistory.value + ChatTurn(isUser = true, text = trimmed, timestamp = nowLabel)
         _aiChatState.value = AiStreamState.Loading
 
+        val workspace = currentData()
+
         viewModelScope.launch {
-            try {
-                val contextStr = buildLivePlatformContext()
-                val finalAnswer = aiRepository.streamIntelligenceAnswer(trimmed, contextStr) { partial ->
-                    _aiChatState.value = AiStreamState.Streaming(partial)
+            val trieResult = workspace?.let {
+                withContext(Dispatchers.Default) {
+                    DigSafeTrieSeoEngine.analyzeQuery(trimmed, it)
                 }
-                if (finalAnswer.isNotBlank()) {
+            }
+            val detectedKeywords = trieResult?.detectedKeywords.orEmpty()
+            try {
+                val contextStr = buildString {
+                    if (trieResult != null) {
+                        appendLine(trieResult.focusedContextText)
+                        appendLine()
+                    }
+                    append(buildLivePlatformContext())
+                }
+                val finalAnswer = aiRepository.streamIntelligenceAnswer(trimmed, contextStr) { partial ->
+                    _aiChatState.value = AiStreamState.Streaming(cleanMarkdownText(partial))
+                }
+                val cleaned = cleanMarkdownText(finalAnswer)
+                if (cleaned.isNotBlank()) {
                     _chatHistory.value = _chatHistory.value + ChatTurn(
                         isUser = false,
-                        text = finalAnswer,
-                        timestamp = IndianFormatters.nowIstLabel()
+                        text = cleaned,
+                        timestamp = IndianFormatters.nowIstLabel(),
+                        matchedKeywords = detectedKeywords,
+                        sourceLabel = "Trie + SEO · Gemini AI"
                     )
-                    _aiChatState.value = AiStreamState.Success(finalAnswer)
+                    _aiChatState.value = AiStreamState.Success(cleaned)
+                } else if (trieResult != null) {
+                    _chatHistory.value = _chatHistory.value + ChatTurn(
+                        isUser = false,
+                        text = trieResult.instantAnswerText,
+                        timestamp = IndianFormatters.nowIstLabel(),
+                        matchedKeywords = detectedKeywords,
+                        sourceLabel = "Trie + SEO · Live Firebase"
+                    )
+                    _aiChatState.value = AiStreamState.Success(trieResult.instantAnswerText)
                 } else {
                     _aiChatState.value = AiStreamState.Error("DIGSAFE Intelligence returned an empty response.")
                 }
-            } catch (e: TimeoutCancellationException) {
-                Log.e(TAG, "AI Intelligence query timed out", e)
-                _aiChatState.value = AiStreamState.Error("Analysis timed out. Please retry your query.")
             } catch (e: CancellationException) {
-                throw e
+                if (e is TimeoutCancellationException && trieResult != null) {
+                    _chatHistory.value = _chatHistory.value + ChatTurn(
+                        isUser = false,
+                        text = trieResult.instantAnswerText,
+                        timestamp = IndianFormatters.nowIstLabel(),
+                        matchedKeywords = detectedKeywords,
+                        sourceLabel = "Trie + SEO · Live Firebase"
+                    )
+                    _aiChatState.value = AiStreamState.Success(trieResult.instantAnswerText)
+                } else {
+                    throw e
+                }
             } catch (e: Exception) {
-                Log.e(TAG, "AI Intelligence query failed", e)
-                _aiChatState.value = AiStreamState.Error(e.localizedMessage ?: "AI analysis failed.")
+                Log.w(TAG, "Cloud AI unavailable; serving Trie+SEO live Firebase match", e)
+                if (trieResult != null) {
+                    _chatHistory.value = _chatHistory.value + ChatTurn(
+                        isUser = false,
+                        text = trieResult.instantAnswerText,
+                        timestamp = IndianFormatters.nowIstLabel(),
+                        matchedKeywords = detectedKeywords,
+                        sourceLabel = "Trie + SEO · Live Firebase"
+                    )
+                    _aiChatState.value = AiStreamState.Success(trieResult.instantAnswerText)
+                } else {
+                    _aiChatState.value = AiStreamState.Error(formatAiError(e, "AI analysis failed."))
+                }
             }
         }
+    }
+
+    private fun cleanMarkdownText(raw: String): String {
+        return raw
+            .replace(Regex("^#{1,6}\\s*", RegexOption.MULTILINE), "")
+            .replace("**", "")
+            .replace("__", "")
+            .replace("`", "")
+            .replace(Regex("^\\s*\\*\\s+", RegexOption.MULTILINE), "• ")
+            .replace(Regex("^\\s*-\\s+", RegexOption.MULTILINE), "• ")
+            .trim()
     }
 
     fun analyzeTenderText(tenderText: String) {
@@ -535,8 +681,47 @@ class DigSafeViewModel(
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Tender extraction failed", e)
-                _tenderAiState.value = TenderAiState.Error(e.localizedMessage ?: "Could not extract contract JSON.")
+                _tenderAiState.value = TenderAiState.Error(formatAiError(e, "Could not extract contract JSON."))
             }
+        }
+    }
+
+    fun analyzeRestoration3Photos(
+        roadCode: String,
+        roadName: String,
+        beforeBitmap: Bitmap,
+        duringBitmap: Bitmap,
+        afterBitmap: Bitmap
+    ) {
+        _restorationVisionState.value = RestorationVisionState.Loading
+        viewModelScope.launch {
+            try {
+                val result = aiRepository.analyzeRestorationPhotos(
+                    roadCode = roadCode,
+                    roadName = roadName,
+                    beforeBitmap = beforeBitmap,
+                    duringBitmap = duringBitmap,
+                    afterBitmap = afterBitmap
+                )
+                _restorationVisionState.value = RestorationVisionState.Success(result)
+            } catch (e: TimeoutCancellationException) {
+                Log.e(TAG, "3-photo restoration AI timed out", e)
+                _restorationVisionState.value = RestorationVisionState.Error("Analysis timed out. Retry.")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "3-photo restoration AI failed", e)
+                _restorationVisionState.value = RestorationVisionState.Error(formatAiError(e, "AI analysis failed."))
+            }
+        }
+    }
+
+    private fun formatAiError(e: Exception, fallback: String): String {
+        val raw = e.localizedMessage?.takeIf { it.isNotBlank() } ?: fallback
+        return if (raw.contains("app check", ignoreCase = true)) {
+            "$raw\nRun inside the AI Studio preview (or register this device's debug token in Firebase App Check) for live Gemini calls."
+        } else {
+            raw
         }
     }
 
@@ -564,6 +749,34 @@ class DigSafeViewModel(
         }
     }
 
+    fun submitCitizenRating(
+        proposal: WorkProposal,
+        tenderMaker: String,
+        companyName: String,
+        projectScore: Int,
+        tenderMakerScore: Int,
+        companyScore: Int,
+        comment: String
+    ) {
+        val rater = currentData()?.profile?.displayName?.ifBlank { "Mumbai Citizen" } ?: "Mumbai Citizen"
+        viewModelScope.launch {
+            repository.submitCitizenRating(
+                proposal = proposal,
+                tenderMaker = tenderMaker,
+                companyName = companyName,
+                projectScore = projectScore,
+                tenderMakerScore = tenderMakerScore,
+                companyScore = companyScore,
+                comment = comment,
+                raterName = rater
+            ).onSuccess {
+                _snackbarMessage.value = "Rating saved for ${proposal.projectName} ($projectScore/5)."
+            }.onFailure {
+                _snackbarMessage.value = it.localizedMessage ?: "Could not save rating."
+            }
+        }
+    }
+
     private data class GroupA(
         val profile: UserProfile?,
         val roads: List<RoadSegment>,
@@ -584,6 +797,7 @@ class DigSafeViewModel(
         val citizen: List<CitizenReport>,
         val traffic: List<TrafficAdvisory>,
         val notifications: List<AppNotification>,
-        val logs: List<AuditLog>
+        val logs: List<AuditLog>,
+        val ratings: List<CitizenQualityRating>
     )
 }

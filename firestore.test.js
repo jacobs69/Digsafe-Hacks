@@ -322,3 +322,77 @@ test("Contracts, Immutable Amendments, Financial Alerts, Inspections, Advisories
     aliceDb.collection("users").doc(ALICE_UID).collection("auditLogs").doc("LOG-001").delete()
   );
 });
+
+test("CitizenReports & ProgressReports: optional photoBase64 stored and oversized photo rejected", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const ts = pastDate(8000);
+  const sampleBase64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+
+  // Citizen report with photo
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("citizenReports").doc("CIT-IMG-01").set({
+      reportCode: "CIT-2026-501",
+      roadId: "WL-ROAD-01",
+      roadName: "S.V. Road, Bandra West",
+      ward: "Ward H-W",
+      category: "POOR_RESTORATION",
+      description: "Uneven tarmac patch after trench refill.",
+      reporterName: "Bandra Resident",
+      status: "SUBMITTED",
+      authorityResponse: "Queued for verification.",
+      submittedDate: "2026-12-24",
+      photoTag: "bandra_patch.jpg",
+      photoBase64: sampleBase64,
+      demoRecord: false,
+      createdAt: ts,
+      updatedAt: ts,
+    })
+  );
+
+  // Oversized photoBase64 (> 350000 chars) rejected
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("citizenReports").doc("CIT-IMG-BIG").set({
+      reportCode: "CIT-2026-502",
+      roadId: "WL-ROAD-01",
+      roadName: "S.V. Road, Bandra West",
+      ward: "Ward H-W",
+      category: "POOR_RESTORATION",
+      description: "Oversized image attempt.",
+      reporterName: "Bandra Resident",
+      status: "SUBMITTED",
+      authorityResponse: "Queued.",
+      submittedDate: "2026-12-24",
+      photoTag: "huge.jpg",
+      photoBase64: "A".repeat(350005),
+      demoRecord: false,
+      createdAt: ts,
+      updatedAt: ts,
+    })
+  );
+
+  // Progress report with photo
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("progressReports").doc("PRG-IMG-01").set({
+      proposalId: "PROP-001",
+      projectName: "Water Main Work",
+      roadId: "WL-ROAD-01",
+      contractorName: "Sahyadri Infra Works",
+      stageIndex: 6,
+      stageLabel: "6. Utility Work In Progress",
+      reportedPct: 50,
+      verifiedPct: 45,
+      workSummary: "Trench excavation completed.",
+      quantityCompleted: "200m",
+      labourEquipment: "12 workers, 1 JCB",
+      issuesEncountered: "None",
+      gpsTag: "19.0544 N, 72.8402 E",
+      reportDate: "2026-12-24",
+      evidenceTag: "Site Photo",
+      photoTag: "site_stage6.jpg",
+      photoBase64: sampleBase64,
+      demoRecord: true,
+      createdAt: ts,
+    })
+  );
+});
+

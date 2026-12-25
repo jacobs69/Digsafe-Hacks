@@ -3,6 +3,6 @@
     <item
         android:width="66dp"
         android:height="66dp"
-        android:drawable="@drawable/ic_digsafe_logo_1797336893390"
+        android:drawable="@drawable/ic_launcher_shield_safe"
         android:gravity="center" />
 </layer-list>

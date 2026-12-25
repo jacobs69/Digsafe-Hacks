@@ -263,10 +263,20 @@ object DigSafeSeedData {
             "inspectorName" to "Eng. S. Deshpande (BMC K-W)",
             "checklistCompleted" to 6,
             "checklistTotal" to 7,
-            "status" to "PENDING",
+            "status" to "PENDING_INSPECTION",
             "defectsNotes" to "Bituminous layer looks uniform; awaiting final lane markings & sign-off.",
             "inspectionDate" to "2026-12-15",
             "aiObservationSummary" to "",
+            "qualityScore" to 0,
+            "beforePhotoTag" to "andheri_before_trench.jpg",
+            "duringPhotoTag" to "andheri_during_subbase.jpg",
+            "afterPhotoTag" to "andheri_after_surface.jpg",
+            "surfaceCracks" to "",
+            "unevenPatches" to "",
+            "exposedDebris" to "",
+            "missingFinishing" to "",
+            "beforeAfterDiff" to "",
+            "verifiedByHuman" to false,
             "demoRecord" to true
         ),
         "INSP-WL-02" to mapOf(
@@ -279,10 +289,127 @@ object DigSafeSeedData {
             "inspectorName" to "Eng. P. Joshi (BMC P-S)",
             "checklistCompleted" to 5,
             "checklistTotal" to 7,
-            "status" to "PENDING",
+            "status" to "PENDING_INSPECTION",
             "defectsNotes" to "Chamber cover flush check scheduled for tomorrow morning.",
             "inspectionDate" to "2026-12-15",
             "aiObservationSummary" to "",
+            "qualityScore" to 0,
+            "beforePhotoTag" to "goregaon_before_dig.jpg",
+            "duringPhotoTag" to "goregaon_during_valve.jpg",
+            "afterPhotoTag" to "",
+            "surfaceCracks" to "",
+            "unevenPatches" to "",
+            "exposedDebris" to "",
+            "missingFinishing" to "",
+            "beforeAfterDiff" to "",
+            "verifiedByHuman" to false,
+            "demoRecord" to true
+        )
+    )
+
+    fun restorationQualityInspections(): List<Pair<String, Map<String, Any>>> = listOf(
+        "INSP-WL-03" to mapOf(
+            "inspectionCode" to "INSP-2026-03",
+            "proposalId" to "WL-PROP-10",
+            "projectName" to "Mahim LJ Rd Fibre Trench & Remake",
+            "roadId" to "WL-ROAD-07",
+            "roadName" to "Lady Jamshedji Rd, Mahim W",
+            "contractorName" to "Mumbai Civic Resurfacing",
+            "inspectorName" to "Eng. R. Naik (BMC G-N)",
+            "checklistCompleted" to 7,
+            "checklistTotal" to 7,
+            "status" to "PASSED",
+            "defectsNotes" to "Flush bituminous seal, crisp lane markings, drainage kerb cleared.",
+            "inspectionDate" to "2026-12-19",
+            "aiObservationSummary" to "No major surface defects flagged. Verified by BMC Ward G-N engineer.",
+            "qualityScore" to 92,
+            "beforePhotoTag" to "mahim_before_excav.jpg",
+            "duringPhotoTag" to "mahim_during_duct.jpg",
+            "afterPhotoTag" to "mahim_after_final.jpg",
+            "surfaceCracks" to "None observed",
+            "unevenPatches" to "Flush within tolerance",
+            "exposedDebris" to "Cleared",
+            "missingFinishing" to "Lane markings complete",
+            "beforeAfterDiff" to "Full trench restored to grade with continuous asphalt coat.",
+            "verifiedByHuman" to true,
+            "demoRecord" to true
+        ),
+        "INSP-WL-04" to mapOf(
+            "inspectionCode" to "INSP-2026-04",
+            "proposalId" to "CL-PROP-01",
+            "projectName" to "Dadar E Feeder Main (600mm)",
+            "roadId" to "CL-ROAD-01",
+            "roadName" to "Dr. B.A. Road, Dadar East",
+            "contractorName" to "Sahyadri Infra Works",
+            "inspectorName" to "Eng. V. Sawant (BMC F-N)",
+            "checklistCompleted" to 3,
+            "checklistTotal" to 7,
+            "status" to "DEFECTS_IDENTIFIED",
+            "defectsNotes" to "Edge settlement near TT Circle & loose gravel left on kerb. Re-milling issued.",
+            "inspectionDate" to "2026-12-20",
+            "aiObservationSummary" to "Defects corroborated by field engineer inspection.",
+            "qualityScore" to 58,
+            "beforePhotoTag" to "dadar_before_cut.jpg",
+            "duringPhotoTag" to "dadar_during_pipe.jpg",
+            "afterPhotoTag" to "dadar_after_patch.jpg",
+            "surfaceCracks" to "Hairline longitudinal crack (4m)",
+            "unevenPatches" to "18mm dip along trench seam",
+            "exposedDebris" to "Loose aggregate at storm kerb",
+            "missingFinishing" to "Thermoplastic stripe missing",
+            "beforeAfterDiff" to "Patch darker and recessed vs pre-excavation deck.",
+            "verifiedByHuman" to true,
+            "demoRecord" to true
+        ),
+        "INSP-WL-05" to mapOf(
+            "inspectionCode" to "INSP-2026-05",
+            "proposalId" to "CL-PROP-03",
+            "projectName" to "Ghatkopar Storm Drain Fix",
+            "roadId" to "CL-ROAD-03",
+            "roadName" to "LBS Marg, Ghatkopar West",
+            "contractorName" to "Sahyadri Infra Works",
+            "inspectorName" to "Eng. M. Kulkarni (BMC N)",
+            "checklistCompleted" to 7,
+            "checklistTotal" to 7,
+            "status" to "REINSPECTION_COMPLETED",
+            "defectsNotes" to "Second pass after compaction rework passed density and smoothness checks.",
+            "inspectionDate" to "2026-12-21",
+            "aiObservationSummary" to "Post-rework surface uniform. Approved after human reinspection.",
+            "qualityScore" to 86,
+            "beforePhotoTag" to "ghatkopar_before.jpg",
+            "duringPhotoTag" to "ghatkopar_rework.jpg",
+            "afterPhotoTag" to "ghatkopar_reinspected.jpg",
+            "surfaceCracks" to "Sealed",
+            "unevenPatches" to "Re-leveled & compacted",
+            "exposedDebris" to "Cleared",
+            "missingFinishing" to "Edge seal applied",
+            "beforeAfterDiff" to "Rework resolved initial settlement; matches adjacent carriageway.",
+            "verifiedByHuman" to true,
+            "demoRecord" to true
+        ),
+        "INSP-WL-06" to mapOf(
+            "inspectionCode" to "INSP-2026-06",
+            "proposalId" to "WL-PROP-09",
+            "projectName" to "Stormwater & Water Feeder Pipeline",
+            "roadId" to "WL-ROAD-11",
+            "roadName" to "Gajanan Maharaj Rd, Goregaon West",
+            "contractorName" to "Sahyadri Infra Works",
+            "inspectorName" to "Eng. P. Joshi (BMC P-S)",
+            "checklistCompleted" to 2,
+            "checklistTotal" to 7,
+            "status" to "REWORK_REQUIRED",
+            "defectsNotes" to "Temporary cold-mix sinking after heavy traffic; hot-mix rework ordered.",
+            "inspectionDate" to "2026-12-22",
+            "aiObservationSummary" to "Requires contractor rework prior to reopening.",
+            "qualityScore" to 44,
+            "beforePhotoTag" to "gajanan_before.jpg",
+            "duringPhotoTag" to "gajanan_during.jpg",
+            "afterPhotoTag" to "gajanan_temp_patch.jpg",
+            "surfaceCracks" to "Alligator cracking on patch edge",
+            "unevenPatches" to "25mm subsidence near junction",
+            "exposedDebris" to "Excavated spoil on footpath",
+            "missingFinishing" to "No tack coat or final BC layer",
+            "beforeAfterDiff" to "Surface degraded compared to original paved lane.",
+            "verifiedByHuman" to true,
             "demoRecord" to true
         )
     )
@@ -438,9 +565,9 @@ object DigSafeSeedData {
     fun notifications(): List<Pair<String, Map<String, Any>>> = listOf(
         "NTF-WL-01" to mapOf(
             "title" to "3-Company Overlap on Bandra S.V. Road",
-            "message" to "Water, Power & Fibre plans overlap on WL-ROAD-01. Combine into 1 Joint Plan.",
+            "message" to "BMC flagged Water, Power & Fibre plans overlapping on S.V. Road, Bandra West.",
             "category" to "CONFLICT",
-            "entityRef" to "WL-ROAD-01",
+            "entityRef" to "WL-2026-01",
             "read" to false,
             "timestampLabel" to "15 Dec 2026, 09:30 IST"
         ),
@@ -448,17 +575,335 @@ object DigSafeSeedData {
             "title" to "Audit Alert: 80% vs 52% Gap",
             "message" to "CON-2026-01 progress claim exceeds verified measurement by 28%.",
             "category" to "ANOMALY",
-            "entityRef" to "ANOM-001",
+            "entityRef" to "WL-2026-01",
             "read" to false,
             "timestampLabel" to "15 Dec 2026, 10:15 IST"
         ),
         "NTF-WL-03" to mapOf(
-            "title" to "Andheri Link Rd Ready for QC Sign-Off",
-            "message" to "INSP-2026-01 resurfacing completed (6/7 checks). Ready to reopen road.",
+            "title" to "BMC Update: Andheri Link Rd Resurfacing",
+            "message" to "BMC Roads Cell moved Andheri Link Rd resurfacing to final QC sign-off (93% verified).",
             "category" to "RESTORATION",
-            "entityRef" to "INSP-2026-01",
+            "entityRef" to "WL-2026-08",
             "read" to false,
             "timestampLabel" to "15 Dec 2026, 11:00 IST"
+        ),
+        "NTF-WL-04" to mapOf(
+            "title" to "BMC Update: Santacruz Storm Sewer Work",
+            "message" to "Active sewer relining approved on Juhu Tara Rd until 28 Dec 2026 (1 lane open).",
+            "category" to "APPROVAL",
+            "entityRef" to "WL-2026-06",
+            "read" to false,
+            "timestampLabel" to "15 Dec 2026, 12:10 IST"
+        )
+    )
+
+    fun centralAndHarbourRoads(): List<Pair<String, Map<String, Any>>> {
+        data class SeedRoad(
+            val code: String, val name: String, val city: String, val ward: String, val cat: String,
+            val km: Double, val sx: Double, val sy: Double, val ex: Double, val ey: Double,
+            val sCoord: String, val eCoord: String, val cond: String, val status: String,
+            val excCount: Int, val restored: String, val utils: List<String>
+        )
+        val list = listOf(
+            // Central Line corridors (CSMT -> Dadar E -> Kurla -> Ghatkopar -> Mulund -> Thane)
+            SeedRoad("CL-ROAD-01", "Dr. B.A. Road, Dadar East", "Mumbai Central Line", "Dadar East (F-N)", "ARTERIAL", 2.0, 0.45, 0.72, 0.55, 0.72, "19.0176, 72.8475", "19.0320, 72.8520", "UNDER_EXCAVATION", "ACTIVE_EXCAVATION", 4, "2026-06-18", listOf("WATER", "ELECTRICITY", "TELECOM")),
+            SeedRoad("CL-ROAD-02", "LBS Marg, Kurla West", "Mumbai Central Line", "Kurla West (L)", "ARTERIAL", 2.5, 0.48, 0.58, 0.62, 0.58, "19.0655, 72.8780", "19.0830, 72.8855", "RESTORATION_PENDING", "PLANNED_EXCAVATION", 3, "2026-04-09", listOf("WATER", "GAS", "TELECOM")),
+            SeedRoad("CL-ROAD-03", "LBS Marg, Ghatkopar West", "Mumbai Central Line", "Ghatkopar (N)", "ARTERIAL", 2.2, 0.52, 0.48, 0.68, 0.48, "19.0862, 72.9052", "19.1045, 72.9125", "UNDER_EXCAVATION", "ACTIVE_EXCAVATION", 4, "2026-07-12", listOf("WATER", "SEWERAGE", "ELECTRICITY")),
+            SeedRoad("CL-ROAD-04", "D.N. Road, CSMT Fort", "Mumbai Central Line", "CSMT (A)", "SUB_ARTERIAL", 1.3, 0.36, 0.90, 0.48, 0.90, "18.9388, 72.8350", "18.9482, 72.8376", "GOOD", "OPEN", 1, "2026-11-01", listOf("WATER", "ELECTRICITY", "TELECOM")),
+            SeedRoad("CL-ROAD-05", "LBS Marg, Mulund West", "Mumbai Central Line", "Mulund West (T)", "SUB_ARTERIAL", 2.4, 0.60, 0.22, 0.72, 0.22, "19.1670, 72.9480", "19.1855, 72.9560", "FAIR", "PLANNED_EXCAVATION", 2, "2026-08-22", listOf("GAS", "TELECOM", "WATER")),
+            SeedRoad("CL-ROAD-06", "Gokhale Road, Thane West", "Mumbai Central Line", "Thane West (TMC)", "ARTERIAL", 2.1, 0.66, 0.14, 0.80, 0.14, "19.1865, 72.9718", "19.2030, 72.9752", "UNDER_EXCAVATION", "ACTIVE_EXCAVATION", 3, "2026-05-30", listOf("WATER", "ELECTRICITY", "GAS")),
+
+            // Harbour Line corridors (Dockyard Rd -> Wadala -> Chembur -> Vashi -> Panvel)
+            SeedRoad("HL-ROAD-01", "Reay Rd – Dockyard Rd", "Mumbai Harbour Line", "Dockyard (E)", "SUB_ARTERIAL", 1.8, 0.42, 0.82, 0.54, 0.82, "18.9675, 72.8452", "18.9830, 72.8490", "FAIR", "PLANNED_EXCAVATION", 2, "2026-09-14", listOf("WATER", "TELECOM")),
+            SeedRoad("HL-ROAD-02", "R.A. Kidwai Marg, Wadala", "Mumbai Harbour Line", "Wadala (F-N)", "ARTERIAL", 2.0, 0.48, 0.68, 0.60, 0.68, "19.0125, 72.8588", "19.0290, 72.8640", "UNDER_EXCAVATION", "ACTIVE_EXCAVATION", 3, "2026-06-25", listOf("WATER", "SEWERAGE", "GAS")),
+            SeedRoad("HL-ROAD-03", "Sion–Trombay Rd, Chembur", "Mumbai Harbour Line", "Chembur (M-W)", "ARTERIAL", 2.6, 0.58, 0.58, 0.72, 0.58, "19.0462, 72.8930", "19.0620, 72.9050", "RESTORATION_PENDING", "PLANNED_EXCAVATION", 4, "2026-03-19", listOf("GAS", "ELECTRICITY", "WATER")),
+            SeedRoad("HL-ROAD-04", "Sector 17 Rd, Vashi", "Mumbai Harbour Line", "Vashi (NMMC)", "ARTERIAL", 2.2, 0.78, 0.52, 0.90, 0.52, "19.0660, 72.9965", "19.0825, 73.0050", "UNDER_EXCAVATION", "ACTIVE_EXCAVATION", 3, "2026-08-05", listOf("WATER", "ELECTRICITY", "TELECOM")),
+            SeedRoad("HL-ROAD-05", "Old Panvel Hwy, Panvel", "Mumbai Harbour Line", "Panvel (PMC)", "SUB_ARTERIAL", 2.5, 0.84, 0.78, 0.96, 0.78, "18.9850, 73.1060", "19.0015, 73.1180", "GOOD", "OPEN", 1, "2026-10-20", listOf("WATER", "GAS", "TELECOM"))
+        )
+        return list.map { r ->
+            r.code to mapOf(
+                "roadCode" to r.code,
+                "name" to r.name,
+                "city" to r.city,
+                "ward" to r.ward,
+                "category" to r.cat,
+                "lengthKm" to r.km,
+                "startX" to r.sx,
+                "startY" to r.sy,
+                "endX" to r.ex,
+                "endY" to r.ey,
+                "startCoord" to r.sCoord,
+                "endCoord" to r.eCoord,
+                "condition" to r.cond,
+                "status" to r.status,
+                "excavationCount" to r.excCount,
+                "lastRestoredDate" to r.restored,
+                "utilities" to r.utils,
+                "demoRecord" to true
+            )
+        }
+    }
+
+    fun centralAndHarbourProposals(): List<Pair<String, Map<String, Any>>> {
+        data class SeedP(
+            val id: String, val code: String, val name: String, val desc: String, val cat: String,
+            val agency: String, val roadId: String, val roadName: String, val ward: String,
+            val start: String, val end: String, val days: Int, val l: Double, val w: Double, val d: Double,
+            val contId: String, val contName: String, val cost: Double, val status: String,
+            val stage: Int, val repPct: Int, val verPct: Int, val specs: String
+        )
+        val list = listOf(
+            SeedP("CL-PROP-01", "CL-2026-01", "Dadar E Feeder Main (600mm)", "Upgrading high-pressure hydraulic water feeder near Dadar TT Circle.", "WATER", "BMC Hydraulic Dept", "CL-ROAD-01", "Dr. B.A. Road, Dadar East", "Dadar East (F-N)", "2026-12-10", "2026-12-30", 20, 480.0, 1.5, 2.2, "WL-CONT-01", "Sahyadri Infra Works", 13200000.0, "IN_EXECUTION", 6, 60, 58, "DOCS [5/5]: Approved by BMC Ward F-N"),
+            SeedP("CL-PROP-02", "CL-2026-02", "Kurla LBS Power Ducting", "Underground 22kV cable reinforcement along Kurla West corridor.", "ELECTRICITY", "Tata Power Mumbai", "CL-ROAD-02", "LBS Marg, Kurla West", "Kurla West (L)", "2026-12-26", "2027-01-14", 19, 520.0, 1.1, 1.4, "WL-CONT-02", "Konkan Power & Cable", 8900000.0, "APPROVED", 3, 0, 0, "DOCS [5/5]: Scheduled night work approved by BMC"),
+            SeedP("CL-PROP-03", "CL-2026-03", "Ghatkopar Storm Drain Fix", "Reinforcing underground culvert crossing near Ghatkopar station.", "SEWERAGE", "BMC Storm Water Dept", "CL-ROAD-03", "LBS Marg, Ghatkopar West", "Ghatkopar (N)", "2026-12-09", "2026-12-29", 20, 390.0, 1.6, 2.4, "WL-CONT-01", "Sahyadri Infra Works", 10400000.0, "IN_EXECUTION", 7, 72, 70, "DOCS [5/5]: Live field QC active"),
+            SeedP("CL-PROP-04", "CL-2026-04", "Thane West PNG Gas Loop", "Extending 125mm domestic gas pipeline near Thane station west.", "GAS", "Mahanagar Gas (MGL)", "CL-ROAD-06", "Gokhale Road, Thane West", "Thane West (TMC)", "2026-12-12", "2026-12-28", 16, 350.0, 1.0, 1.6, "WL-CONT-03", "Western Ghats Gas Corp", 6400000.0, "IN_EXECUTION", 5, 50, 48, "DOCS [5/5]: TMC & MGL joint clearance"),
+            SeedP("HL-PROP-01", "HL-2026-01", "Wadala Water & Drain Relay", "Replacing aging sewer-water parallel stretch along R.A. Kidwai Marg.", "SEWERAGE", "BMC Hydraulic Dept", "HL-ROAD-02", "R.A. Kidwai Marg, Wadala", "Wadala (F-N)", "2026-12-11", "2026-12-27", 16, 410.0, 1.5, 2.3, "WL-CONT-01", "Sahyadri Infra Works", 9600000.0, "IN_EXECUTION", 6, 62, 60, "DOCS [5/5]: Barricades & night blinkers verified"),
+            SeedP("HL-PROP-02", "HL-2026-02", "Chembur Gas & Fibre Trench", "Combined gas distribution & 5G duct trench along Sion–Trombay Rd.", "GAS", "Mahanagar Gas (MGL)", "HL-ROAD-03", "Sion–Trombay Rd, Chembur", "Chembur (M-W)", "2026-12-27", "2027-01-11", 15, 440.0, 1.2, 1.5, "WL-CONT-03", "Western Ghats Gas Corp", 7200000.0, "APPROVED", 3, 0, 0, "DOCS [5/5]: BMC approved single coordinated dig"),
+            SeedP("HL-PROP-03", "HL-2026-03", "Vashi Sector 17 Power Line", "HT cable replacement across Vashi Sector 17 commercial corridor.", "ELECTRICITY", "MSEDCL / NMMC Cell", "HL-ROAD-04", "Sector 17 Rd, Vashi", "Vashi (NMMC)", "2026-12-13", "2026-12-28", 15, 360.0, 1.1, 1.4, "WL-CONT-02", "Konkan Power & Cable", 8100000.0, "IN_EXECUTION", 5, 45, 44, "DOCS [5/5]: NMMC traffic diversion live")
+        )
+        return list.map { p ->
+            p.id to mapOf(
+                "proposalCode" to p.code,
+                "projectName" to p.name,
+                "description" to p.desc,
+                "utilityCategory" to p.cat,
+                "agencyName" to p.agency,
+                "roadId" to p.roadId,
+                "roadName" to p.roadName,
+                "ward" to p.ward,
+                "startDate" to p.start,
+                "endDate" to p.end,
+                "durationDays" to p.days,
+                "lengthM" to p.l,
+                "widthM" to p.w,
+                "depthM" to p.d,
+                "contractorId" to p.contId,
+                "contractorName" to p.contName,
+                "estimatedCostInr" to p.cost,
+                "status" to p.status,
+                "executionStage" to p.stage,
+                "reportedProgressPct" to p.repPct,
+                "verifiedProgressPct" to p.verPct,
+                "jointPlanId" to "",
+                "technicalSpecs" to p.specs,
+                "demoRecord" to true
+            )
+        }
+    }
+
+    fun centralAndHarbourAdvisories(): List<Pair<String, Map<String, Any>>> = listOf(
+        "ADV-CL-01" to mapOf(
+            "advisoryCode" to "TRAF-CL-01",
+            "roadId" to "CL-ROAD-01",
+            "roadName" to "Dr. B.A. Road, Dadar East",
+            "ward" to "Dadar East (F-N)",
+            "durationText" to "Active until 30 Dec 2026",
+            "laneClosure" to "Northbound Right Lane Closed",
+            "trafficImpact" to "MODERATE",
+            "alternativeRoute" to "Use Tilak Bridge or Eastern Express Highway diversion",
+            "responsibleAgency" to "BMC & Mumbai Traffic Police",
+            "status" to "PUBLISHED",
+            "publishedDate" to "2026-12-10",
+            "demoRecord" to true
+        ),
+        "ADV-CL-02" to mapOf(
+            "advisoryCode" to "TRAF-CL-02",
+            "roadId" to "CL-ROAD-03",
+            "roadName" to "LBS Marg, Ghatkopar West",
+            "ward" to "Ghatkopar (N)",
+            "durationText" to "Active until 29 Dec 2026",
+            "laneClosure" to "1 Westbound Lane Closed",
+            "trafficImpact" to "MODERATE",
+            "alternativeRoute" to "Use Eastern Express Highway via Ghatkopar–Mankhurd Link Rd",
+            "responsibleAgency" to "BMC Storm Water Dept",
+            "status" to "PUBLISHED",
+            "publishedDate" to "2026-12-09",
+            "demoRecord" to true
+        ),
+        "ADV-HL-01" to mapOf(
+            "advisoryCode" to "TRAF-HL-01",
+            "roadId" to "HL-ROAD-02",
+            "roadName" to "R.A. Kidwai Marg, Wadala",
+            "ward" to "Wadala (F-N)",
+            "durationText" to "Active until 27 Dec 2026",
+            "laneClosure" to "Left Service Lane Closed",
+            "trafficImpact" to "MODERATE",
+            "alternativeRoute" to "Use Eastern Freeway or Bhakti Park parallel road",
+            "responsibleAgency" to "BMC Hydraulic Dept",
+            "status" to "PUBLISHED",
+            "publishedDate" to "2026-12-11",
+            "demoRecord" to true
+        ),
+        "ADV-HL-02" to mapOf(
+            "advisoryCode" to "TRAF-HL-02",
+            "roadId" to "HL-ROAD-04",
+            "roadName" to "Sector 17 Rd, Vashi",
+            "ward" to "Vashi (NMMC)",
+            "durationText" to "Active until 28 Dec 2026",
+            "laneClosure" to "Night Work (22:30–05:30)",
+            "trafficImpact" to "LOW",
+            "alternativeRoute" to "Use Palm Beach Road or Sion–Panvel Highway",
+            "responsibleAgency" to "NMMC & Traffic Police",
+            "status" to "PUBLISHED",
+            "publishedDate" to "2026-12-13",
+            "demoRecord" to true
+        )
+    )
+
+    fun centralAndHarbourNotifications(): List<Pair<String, Map<String, Any>>> = listOf(
+        "NTF-CL-01" to mapOf(
+            "title" to "BMC Update: Dadar East Water Main",
+            "message" to "Active hydraulic feeder upgrade on Dr. B.A. Road (58% verified). Expect lane taper till 30 Dec.",
+            "category" to "APPROVAL",
+            "entityRef" to "CL-2026-01",
+            "read" to false,
+            "timestampLabel" to "15 Dec 2026, 13:05 IST"
+        ),
+        "NTF-HL-01" to mapOf(
+            "title" to "BMC Update: Chembur Coordinated Trench",
+            "message" to "Single-dig Gas + 5G ducting approved on Sion–Trombay Rd starting 27 Dec 2026.",
+            "category" to "TRAFFIC",
+            "entityRef" to "HL-2026-02",
+            "read" to false,
+            "timestampLabel" to "15 Dec 2026, 13:40 IST"
+        )
+    )
+
+    fun goregaonAndExtendedRoads(): List<Pair<String, Map<String, Any>>> = listOf(
+        "WL-ROAD-11" to mapOf(
+            "roadCode" to "WL-ROAD-11",
+            "name" to "Gajanan Maharaj Rd, Goregaon West",
+            "city" to "Mumbai Western Line",
+            "ward" to "Goregaon W (P-S)",
+            "category" to "COLLECTOR",
+            "lengthKm" to 0.9,
+            "startX" to 0.34,
+            "startY" to 0.14,
+            "endX" to 0.62,
+            "endY" to 0.14,
+            "startCoord" to "19.1628, 72.8438",
+            "endCoord" to "19.1686, 72.8492",
+            "condition" to "UNDER_EXCAVATION",
+            "status" to "ACTIVE_EXCAVATION",
+            "excavationCount" to 3,
+            "lastRestoredDate" to "2025-11-12",
+            "utilities" to listOf("WATER", "ELECTRICITY", "SEWERAGE"),
+            "demoRecord" to true
+        )
+    )
+
+    fun goregaonAndExtendedProposals(): List<Pair<String, Map<String, Any>>> = listOf(
+        "WL-PROP-09" to mapOf(
+            "proposalCode" to "WL-2026-09",
+            "projectName" to "Stormwater & Water Feeder Pipeline",
+            "description" to "Laying 300mm water feeder and stormwater culvert along Gajanan Maharaj Rd, Goregaon West.",
+            "utilityCategory" to "WATER",
+            "agencyName" to "BMC Hydraulic Dept",
+            "roadId" to "WL-ROAD-11",
+            "roadName" to "Gajanan Maharaj Rd, Goregaon West",
+            "ward" to "Goregaon W (P-S)",
+            "startDate" to "2026-11-28",
+            "endDate" to "2026-12-14",
+            "durationDays" to 16,
+            "lengthM" to 420.0,
+            "widthM" to 1.6,
+            "depthM" to 2.0,
+            "contractorId" to "WL-CONT-01",
+            "contractorName" to "Sahyadri Infra Works",
+            "estimatedCostInr" to 9600000.0,
+            "status" to "IN_EXECUTION",
+            "executionStage" to 6,
+            "reportedProgressPct" to 62,
+            "verifiedProgressPct" to 55,
+            "jointPlanId" to "",
+            "technicalSpecs" to "DOCS [5/5]: Extended past 14 Dec due to utility shifting",
+            "demoRecord" to true
+        ),
+        "WL-PROP-10" to mapOf(
+            "proposalCode" to "WL-2026-10",
+            "projectName" to "Water & Fibre Duct (Completed)",
+            "description" to "Completed underground trench on Lady Jamshedji Rd; awaiting citizen verification of surface remake.",
+            "utilityCategory" to "TELECOM",
+            "agencyName" to "Jio / Airtel Fibre Cell",
+            "roadId" to "WL-ROAD-07",
+            "roadName" to "Lady Jamshedji Rd, Mahim W",
+            "ward" to "Mahim West (G-N)",
+            "startDate" to "2026-11-01",
+            "endDate" to "2026-11-18",
+            "durationDays" to 17,
+            "lengthM" to 380.0,
+            "widthM" to 1.0,
+            "depthM" to 1.2,
+            "contractorId" to "WL-CONT-04",
+            "contractorName" to "Mumbai Civic Resurfacing",
+            "estimatedCostInr" to 5400000.0,
+            "status" to "COMPLETED",
+            "executionStage" to 12,
+            "reportedProgressPct" to 100,
+            "verifiedProgressPct" to 100,
+            "jointPlanId" to "",
+            "technicalSpecs" to "DOCS [5/5]: Work marked complete — surface remake check open",
+            "demoRecord" to true
+        )
+    )
+
+    fun goregaonAndExtendedContracts(): List<Pair<String, Map<String, Any>>> = listOf(
+        "CON-WL-05" to mapOf(
+            "contractCode" to "CON-2026-05",
+            "projectId" to "WL-PROP-09",
+            "projectName" to "Gajanan Maharaj Rd Feeder Pipeline",
+            "roadId" to "WL-ROAD-11",
+            "contractorId" to "WL-CONT-01",
+            "contractorName" to "Sahyadri Infra Works",
+            "awardingOrg" to "BMC Hydraulic Dept (P-South Ward)",
+            "tenderRef" to "BMC/PS/2026/GM-412",
+            "originalAmountInr" to 8800000.0,
+            "revisedAmountInr" to 9600000.0,
+            "billedAmountInr" to 5800000.0,
+            "approvedAmountInr" to 5200000.0,
+            "paidAmountInr" to 4900000.0,
+            "retentionAmountInr" to 480000.0,
+            "startDate" to "2026-11-28",
+            "endDate" to "2026-12-14",
+            "scopeSummary" to "300mm DI water feeder, stormwater box & full BC resurfacing",
+            "amendmentCount" to 1,
+            "milestoneCompletionPct" to 55,
+            "status" to "AMENDED",
+            "demoRecord" to true
+        ),
+        "CON-WL-06" to mapOf(
+            "contractCode" to "CON-2026-06",
+            "projectId" to "WL-PROP-10",
+            "projectName" to "Mahim LJ Rd Fibre Trench & Remake",
+            "roadId" to "WL-ROAD-07",
+            "contractorId" to "WL-CONT-04",
+            "contractorName" to "Mumbai Civic Resurfacing",
+            "awardingOrg" to "BMC Roads Dept (G-North Ward)",
+            "tenderRef" to "BMC/GN/2026/LJ-208",
+            "originalAmountInr" to 5400000.0,
+            "revisedAmountInr" to 5400000.0,
+            "billedAmountInr" to 5400000.0,
+            "approvedAmountInr" to 5400000.0,
+            "paidAmountInr" to 5130000.0,
+            "retentionAmountInr" to 270000.0,
+            "startDate" to "2026-11-01",
+            "endDate" to "2026-11-18",
+            "scopeSummary" to "4-way HDPE ducting and bituminous resurfacing",
+            "amendmentCount" to 0,
+            "milestoneCompletionPct" to 100,
+            "status" to "COMPLETED",
+            "demoRecord" to true
+        )
+    )
+
+    fun goregaonAndExtendedNotifications(): List<Pair<String, Map<String, Any>>> = listOf(
+        "NTF-GM-01" to mapOf(
+            "title" to "BMC Update: Gajanan Maharaj Rd Extended",
+            "message" to "Goregaon West pipeline work (Tender BMC/PS/2026/GM-412) passed its 14 Dec deadline. Citizens can report delays with a photo.",
+            "category" to "APPROVAL",
+            "entityRef" to "WL-2026-09",
+            "read" to false,
+            "timestampLabel" to "22 Dec 2026, 09:15 IST"
         )
     )
 
@@ -491,7 +936,7 @@ object DigSafeSeedData {
      */
     fun buildGuestWorkspaceData(): com.example.viewmodel.DigSafeWorkspaceData {
         val now = Timestamp.now()
-        val roadObjs = roads().map { (id, m) ->
+        val roadObjs = (roads() + centralAndHarbourRoads() + goregaonAndExtendedRoads()).map { (id, m) ->
             @Suppress("UNCHECKED_CAST")
             RoadSegment(
                 id = id,
@@ -517,7 +962,7 @@ object DigSafeSeedData {
                 updatedAt = now
             )
         }
-        val propObjs = proposals().map { (id, m) ->
+        val propObjs = (proposals() + centralAndHarbourProposals() + goregaonAndExtendedProposals()).map { (id, m) ->
             WorkProposal(
                 id = id,
                 proposalCode = m["proposalCode"] as String,
@@ -548,7 +993,58 @@ object DigSafeSeedData {
                 updatedAt = now
             )
         }
-        val advObjs = trafficAdvisories().map { (id, m) ->
+        val contractObjs = (contracts() + goregaonAndExtendedContracts()).map { (id, m) ->
+            ContractRecord(
+                id = id,
+                contractCode = m["contractCode"] as String,
+                projectId = m["projectId"] as String,
+                projectName = m["projectName"] as String,
+                roadId = m["roadId"] as String,
+                contractorId = m["contractorId"] as String,
+                contractorName = m["contractorName"] as String,
+                awardingOrg = m["awardingOrg"] as String,
+                tenderRef = m["tenderRef"] as String,
+                originalAmountInr = m["originalAmountInr"] as Double,
+                revisedAmountInr = m["revisedAmountInr"] as Double,
+                billedAmountInr = m["billedAmountInr"] as Double,
+                approvedAmountInr = m["approvedAmountInr"] as Double,
+                paidAmountInr = m["paidAmountInr"] as Double,
+                retentionAmountInr = m["retentionAmountInr"] as Double,
+                startDate = m["startDate"] as String,
+                endDate = m["endDate"] as String,
+                scopeSummary = m["scopeSummary"] as String,
+                amendmentCount = m["amendmentCount"] as Int,
+                milestoneCompletionPct = m["milestoneCompletionPct"] as Int,
+                status = m["status"] as String,
+                demoRecord = true,
+                createdAt = now,
+                updatedAt = now
+            )
+        }
+        @Suppress("UNCHECKED_CAST")
+        val contractorObjs = contractors().map { (id, m) ->
+            ContractorProfile(
+                id = id,
+                companyName = m["companyName"] as String,
+                registrationNumber = m["registrationNumber"] as String,
+                gstin = m["gstin"] as String,
+                contactPerson = m["contactPerson"] as String,
+                categories = m["categories"] as List<String>,
+                activeContracts = m["activeContracts"] as Int,
+                completedProjects = m["completedProjects"] as Int,
+                onTimeRatePct = m["onTimeRatePct"] as Int,
+                avgDelayDays = m["avgDelayDays"] as Double,
+                restorationAcceptancePct = m["restorationAcceptancePct"] as Int,
+                inspectionFailures = m["inspectionFailures"] as Int,
+                reworkCount = m["reworkCount"] as Int,
+                documentationScorePct = m["documentationScorePct"] as Int,
+                verificationStatus = m["verificationStatus"] as String,
+                demoRecord = true,
+                createdAt = now,
+                updatedAt = now
+            )
+        }
+        val advObjs = (trafficAdvisories() + centralAndHarbourAdvisories()).map { (id, m) ->
             TrafficAdvisory(
                 id = id,
                 advisoryCode = m["advisoryCode"] as String,
@@ -585,22 +1081,144 @@ object DigSafeSeedData {
                 updatedAt = now
             )
         }
+        val notifObjs = (notifications() + centralAndHarbourNotifications() + goregaonAndExtendedNotifications()).map { (id, m) ->
+            AppNotification(
+                id = id,
+                title = m["title"] as String,
+                message = m["message"] as String,
+                category = m["category"] as String,
+                entityRef = m["entityRef"] as String,
+                read = m["read"] as Boolean,
+                timestampLabel = m["timestampLabel"] as String,
+                createdAt = now
+            )
+        }
+        val inspObjs = (inspections() + restorationQualityInspections()).map { (id, m) ->
+            RestorationInspection(
+                id = id,
+                inspectionCode = m["inspectionCode"] as String,
+                proposalId = m["proposalId"] as String,
+                projectName = m["projectName"] as String,
+                roadId = m["roadId"] as String,
+                roadName = m["roadName"] as String,
+                contractorName = m["contractorName"] as String,
+                inspectorName = m["inspectorName"] as String,
+                checklistCompleted = m["checklistCompleted"] as Int,
+                checklistTotal = m["checklistTotal"] as Int,
+                status = m["status"] as String,
+                defectsNotes = m["defectsNotes"] as String,
+                inspectionDate = m["inspectionDate"] as String,
+                aiObservationSummary = m["aiObservationSummary"] as String,
+                qualityScore = m["qualityScore"] as? Int ?: 0,
+                beforePhotoTag = m["beforePhotoTag"] as? String ?: "",
+                duringPhotoTag = m["duringPhotoTag"] as? String ?: "",
+                afterPhotoTag = m["afterPhotoTag"] as? String ?: "",
+                surfaceCracks = m["surfaceCracks"] as? String ?: "",
+                unevenPatches = m["unevenPatches"] as? String ?: "",
+                exposedDebris = m["exposedDebris"] as? String ?: "",
+                missingFinishing = m["missingFinishing"] as? String ?: "",
+                beforeAfterDiff = m["beforeAfterDiff"] as? String ?: "",
+                verifiedByHuman = m["verifiedByHuman"] as? Boolean ?: false,
+                demoRecord = true,
+                createdAt = now,
+                updatedAt = now
+            )
+        }
         val conflicts = DigSafeEngines.detectConflicts(roadObjs, propObjs)
         val wardRei = DigSafeEngines.computeWardReiMetrics(roadObjs)
+        val restorationHistory = DigSafeEngines.computeContractorRestorationHistory(inspObjs)
+        val ratingObjs = citizenRatings().map { (id, m) ->
+            CitizenQualityRating(
+                id = id,
+                proposalId = m["proposalId"] as String,
+                proposalCode = m["proposalCode"] as String,
+                projectName = m["projectName"] as String,
+                roadId = m["roadId"] as String,
+                roadName = m["roadName"] as String,
+                tenderMaker = m["tenderMaker"] as String,
+                companyName = m["companyName"] as String,
+                projectScore = m["projectScore"] as Int,
+                tenderMakerScore = m["tenderMakerScore"] as Int,
+                companyScore = m["companyScore"] as Int,
+                comment = m["comment"] as String,
+                raterName = m["raterName"] as String,
+                submittedDate = m["submittedDate"] as String,
+                demoRecord = true,
+                createdAt = now,
+                updatedAt = now
+            )
+        }
         return com.example.viewmodel.DigSafeWorkspaceData(
             profile = UserProfile(
                 userId = "guest",
                 displayName = "Guest Visitor",
                 activeRole = UserRole.CITIZEN.name,
-                organisation = "Mumbai Western Line Public View",
+                organisation = "Mumbai Public Portal",
                 demoSeeded = true
             ),
             roads = roadObjs,
             proposals = propObjs,
+            contracts = contractObjs,
+            contractors = contractorObjs,
+            inspections = inspObjs,
             trafficAdvisories = advObjs,
             citizenReports = repObjs,
+            notifications = notifObjs,
             conflicts = conflicts,
-            wardReiMetrics = wardRei
+            wardReiMetrics = wardRei,
+            restorationHistory = restorationHistory,
+            citizenRatings = ratingObjs
         )
     }
+
+    fun citizenRatings(): List<Pair<String, Map<String, Any>>> = listOf(
+        "CRATE-WL-01" to mapOf(
+            "proposalId" to "WL-PROP-10",
+            "proposalCode" to "WL-2026-10",
+            "projectName" to "Water & Fibre Duct (Completed)",
+            "roadId" to "WL-ROAD-07",
+            "roadName" to "Lady Jamshedji Rd, Mahim W",
+            "tenderMaker" to "BMC Roads Dept (G-North Ward)",
+            "companyName" to "Mumbai Civic Resurfacing",
+            "projectScore" to 5,
+            "tenderMakerScore" to 4,
+            "companyScore" to 5,
+            "comment" to "Smooth tarmac finish and lanes repainted cleanly.",
+            "raterName" to "Priya Nair",
+            "submittedDate" to "2026-12-20",
+            "demoRecord" to true
+        ),
+        "CRATE-WL-02" to mapOf(
+            "proposalId" to "WL-PROP-09",
+            "proposalCode" to "WL-2026-09",
+            "projectName" to "Stormwater & Water Feeder Pipeline",
+            "roadId" to "WL-ROAD-11",
+            "roadName" to "Gajanan Maharaj Rd, Goregaon West",
+            "tenderMaker" to "BMC Hydraulic Dept (P-South Ward)",
+            "companyName" to "Sahyadri Infra Works",
+            "projectScore" to 2,
+            "tenderMakerScore" to 2,
+            "companyScore" to 2,
+            "comment" to "Timeline extended and temporary patch is uneven.",
+            "raterName" to "Rohan Deshmukh",
+            "submittedDate" to "2026-12-22",
+            "demoRecord" to true
+        ),
+        "CRATE-CL-01" to mapOf(
+            "proposalId" to "CL-PROP-03",
+            "proposalCode" to "CL-2026-03",
+            "projectName" to "Ghatkopar Storm Drain Fix",
+            "roadId" to "CL-ROAD-03",
+            "roadName" to "LBS Marg, Ghatkopar West",
+            "tenderMaker" to "BMC Storm Water Dept",
+            "companyName" to "Sahyadri Infra Works",
+            "projectScore" to 4,
+            "tenderMakerScore" to 4,
+            "companyScore" to 4,
+            "comment" to "Rework made the road level again.",
+            "raterName" to "Amit Shah",
+            "submittedDate" to "2026-12-21",
+            "demoRecord" to true
+        )
+    )
 }
