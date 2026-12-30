@@ -1,0 +1,40 @@
+================================================================
+DIGSAFE 3D DEMO REEL — HINGLISH VOICEOVER SCRIPT (~82 SECONDS)
+================================================================
+Recommended Google AI Studio Speech settings (from REMOTION_SETUP.pdf):
+  URL     : https://aistudio.google.com/generate-speech
+  Speaker : "Puck" (male, upbeat) OR "Fola" (female)
+  Style   : Energetic Indian tech Youtuber speaking natural Hinglish
+  Output  : Download as .wav -> save to public/voiceover.wav
+            Then flip ENABLE_VOICEOVER = true in src/config.ts
+================================================================
+
+[0:00 – 0:06] MUMBAI HOOK
+Mumbai mein har subah ek hi shock! Kal jo road fresh tar se bani thi — aaj wahi khud gayi! Traffic jam, BEST buses stuck, aur zero info ki kaam kab khatam hoga!
+
+[0:06 – 0:13] 3D CHAOS CUTAWAY
+Dekho problem kya hai. Paani, bijli, gas, fibre, aur sewer — paanch agencies apna kaam alag-alag plan karti hain! Koi shared map nahi, isliye ek hi road baar-baar khudti hai!
+
+[0:13 – 0:21] 3D DIGSAFE SOLUTION
+Ab milo DigSafe se! Hamara idea simple hai: One Road, One Plan, One Dig! Saari utilities milkar ek hi shared smart trench mein jaati hain — smooth traffic, zero repeat digging!
+
+[0:21 – 0:26] ROLE SELECT
+Google Sign-In se login karo — paanch dedicated workspaces: Citizen, Utility Company, BMC Official, Auditor, aur Traffic Police.
+
+[0:26 – 0:39] CITIZEN FLOW
+Citizens ke liye live GIS map — active digs aur overlaps turant dikhte hain. Diversion routes check karo, delayed dig ki photo report bhejo, restored road ko star rating do — aur woh bhi English, Hindi, Marathi, Gujarati, aur Tamil mein!
+
+[0:39 – 0:49] UTILITY COMPANY FLOW
+Utility company naya dig proposal daalti hai — dates, depth aur permits ke saath. DigSafe automatically overlap catch karta hai aur joint trench option dikhata hai! Plus live underground pipe map aur daily handover proof!
+
+[0:49 – 0:59] BMC OFFICIAL FLOW
+BMC Control Center mein sab real-time sync hai! Ek click mein approvals, AI-assisted tender estimates aur surface defect hints — aur final contractor score sirf human-verified 3-photo inspection ke baad hi count hota hai!
+
+[0:59 – 1:06] AUDITOR FLOW
+Auditors ke liye full transparency! Billed versus budget, high-risk cost anomaly alerts, aur immutable audit logs — taaki taxpayer ke har ek rupaye ka hisaab rahe!
+
+[1:06 – 1:15] TRAFFIC POLICE FLOW
+Aur barricades lagne se PEHLE, Traffic Police What-If Simulator mein Plan A, B, aur C compare karte hain — aur Plan C yaani joint dig lock karke ambulance lanes safe rakhte hain!
+
+[1:15 – 1:22] FINALE
+Dig, patch, repeat — bas ab nahi! Yeh hai DigSafe by Team Bug Smashers. One Road, One Plan, One Dig!
