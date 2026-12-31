@@ -42,7 +42,6 @@ import com.example.firebase.signOutUser
 import com.example.ui.components.CurvedBottomNavBar
 import com.example.ui.components.CurvedNavItem
 import com.example.ui.components.NotificationsBottomSheet
-import com.example.ui.components.RoleSwitcherBottomSheet
 import com.example.ui.components.SettingsBottomSheet
 import com.example.ui.screens.*
 import com.example.ui.theme.*
@@ -197,7 +196,8 @@ private fun DigSafeRootApp(
                     viewModel = viewModel,
                     prefs = prefs,
                     themeMode = themeMode,
-                    language = language
+                    language = language,
+                    onSignedOut = { preferredLoginRole = null }
                 )
             }
         }
@@ -540,7 +540,8 @@ private fun DigSafeAuthenticatedShell(
     viewModel: DigSafeViewModel,
     prefs: AppPreferences,
     themeMode: ThemeMode,
-    language: AppLanguage
+    language: AppLanguage,
+    onSignedOut: () -> Unit = {}
 ) {
     val s = LocalAppStrings.current
     val isDark = LocalIsDarkTheme.current
@@ -560,7 +561,7 @@ private fun DigSafeAuthenticatedShell(
     val restorationVisionState by viewModel.restorationVisionState.collectAsStateWithLifecycle()
 
     val readyData = (workspaceState as? WorkspaceState.Ready)?.data
-    val activeRole = readyData?.activeRole ?: UserRole.MUNICIPAL_AUTHORITY
+    val activeRole = readyData?.activeRole ?: UserRole.CITIZEN
     val isCitizen = activeRole == UserRole.CITIZEN
     val roleTabs = remember(activeRole, s) { tabsForRole(activeRole, s) }
     val roleHome = remember(activeRole) { homeRouteForRole(activeRole) }
@@ -568,7 +569,6 @@ private fun DigSafeAuthenticatedShell(
 
     var currentRoute by remember { mutableStateOf(homeRouteForRole(activeRole)) }
     var toolsSubTab by remember { mutableIntStateOf(0) } // 0 = Field QC, 1 = Contracts, 2 = Traffic Sim, 3 = Logs
-    var showRoleSwitcher by remember { mutableStateOf(false) }
     var showSettingsSheet by remember { mutableStateOf(false) }
     var showNotificationsSheet by remember { mutableStateOf(false) }
     var focusedRoadRequest by remember { mutableStateOf<RoadSegment?>(null) }
@@ -644,7 +644,6 @@ private fun DigSafeAuthenticatedShell(
                                 )
                                 Spacer(Modifier.width(8.dp))
                                 Surface(
-                                    onClick = { showRoleSwitcher = true },
                                     color = roleBadgeTint,
                                     shape = RoundedCornerShape(50),
                                     modifier = Modifier.testTag("topbar_role_badge")
@@ -935,17 +934,9 @@ private fun DigSafeAuthenticatedShell(
             onSelectLanguage = { prefs.setLanguage(it) },
             onDismiss = { showSettingsSheet = false },
             activeRoleLabel = rolePillText,
-            onOpenRoleSwitcher = { showRoleSwitcher = true },
-            onSignOut = { signOutUser(credentialManager, scope) }
-        )
-    }
-
-    if (showRoleSwitcher) {
-        RoleSwitcherBottomSheet(
-            activeRole = activeRole,
-            onSelectRole = { role -> viewModel.switchRole(role) },
-            onDismiss = { showRoleSwitcher = false },
-            onSignOut = { signOutUser(credentialManager, scope) }
+            onSignOut = {
+                signOutUser(credentialManager, scope, onSignOutComplete = onSignedOut)
+            }
         )
     }
 }

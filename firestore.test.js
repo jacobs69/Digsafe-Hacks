@@ -53,29 +53,50 @@ test("Unauthenticated users are denied across user workspace and subcollections"
   await assertFails(unauthDb.collection("users").doc(ALICE_UID).collection("auditLogs").get());
 });
 
-test("User profile create, valid role switch update, and ghost/cross-user denial", async () => {
+test("User profile create, immutable role enforcement, SUPER_ADMIN denial, and cross-user denial", async () => {
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
   const ts = pastDate(10000);
 
-  await assertSucceeds(
+  // Reject self-assignment of SUPER_ADMIN role
+  await assertFails(
     aliceDb.collection("users").doc(ALICE_UID).set({
       userId: ALICE_UID,
-      displayName: "Commissioner Demo",
-      activeRole: "MUNICIPAL_AUTHORITY",
-      organisation: "Brihanmumbai Municipal Corp (Demo)",
+      displayName: "Escalation Attempt",
+      activeRole: "SUPER_ADMIN",
+      organisation: "Unauthorized",
       demoSeeded: true,
       createdAt: ts,
       updatedAt: ts,
     })
   );
 
-  // Valid partial update (role switch)
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).set({
+      userId: ALICE_UID,
+      displayName: "Citizen Member",
+      activeRole: "CITIZEN",
+      organisation: "Mumbai Citizen",
+      demoSeeded: true,
+      createdAt: ts,
+      updatedAt: ts,
+    })
+  );
+
+  // Valid non-role profile update succeeds
   await assertSucceeds(
     aliceDb.collection("users").doc(ALICE_UID).update({
-      activeRole: "AUDITOR",
-      organisation: "Municipal Audit Directorate (Demo)",
+      displayName: "Verified Citizen",
       updatedAt: pastDate(1000),
+    })
+  );
+
+  // Reject runtime role change / privilege escalation
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      activeRole: "MUNICIPAL_AUTHORITY",
+      organisation: "Brihanmumbai Municipal Corp (Demo)",
+      updatedAt: pastDate(500),
     })
   );
 
@@ -87,11 +108,14 @@ test("User profile create, valid role switch update, and ghost/cross-user denial
     })
   );
 
+  // Reject list users
+  await assertFails(aliceDb.collection("users").get());
+
   // Reject cross-user read and write
   await assertFails(bobDb.collection("users").doc(ALICE_UID).get());
   await assertFails(
     bobDb.collection("users").doc(ALICE_UID).update({
-      activeRole: "CITIZEN",
+      displayName: "Tampered",
       updatedAt: pastDate(500),
     })
   );

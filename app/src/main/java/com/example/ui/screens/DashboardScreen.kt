@@ -35,7 +35,6 @@ import com.example.ui.theme.*
 fun DashboardScreen(
     data: DigSafeWorkspaceData,
     onNavigateTab: (String) -> Unit,
-    onOpenRoleSwitcher: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val deptCounts = data.proposals.groupingBy { it.utilityCategory }.eachCount()
@@ -48,11 +47,10 @@ fun DashboardScreen(
             .fillMaxSize()
             .testTag("dashboard_screen")
     ) {
-        // 1. Demo Mode + Role Switcher Banner
+        // 1. Read-only active workspace role banner
         item {
             DemoDataNoticeBar(
-                activeRole = data.activeRole,
-                onSwitchRoleClick = onOpenRoleSwitcher
+                activeRole = data.activeRole
             )
         }
 

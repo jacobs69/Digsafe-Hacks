@@ -46,7 +46,7 @@ service cloud.firestore {
     function isValidUserProfile(data, userId) {
       return data.userId == userId &&
              isValidString(data.displayName, 1, 120) &&
-             data.activeRole in ['SUPER_ADMIN', 'MUNICIPAL_AUTHORITY', 'UTILITY_COMPANY', 'CONTRACTOR', 'TRAFFIC_AUTHORITY', 'AUDITOR', 'CITIZEN'] &&
+             data.activeRole in ['MUNICIPAL_AUTHORITY', 'UTILITY_COMPANY', 'TRAFFIC_AUTHORITY', 'AUDITOR', 'CITIZEN'] &&
              isValidString(data.organisation, 1, 120) &&
              data.demoSeeded is bool &&
              isValidTimestamp(data.createdAt) &&
@@ -343,7 +343,9 @@ service cloud.firestore {
                        isValidUserProfile(incoming(), userId) &&
                        incoming().userId == existing().userId &&
                        incoming().createdAt == existing().createdAt &&
-                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'activeRole', 'organisation', 'demoSeeded', 'updatedAt']);
+                       incoming().activeRole == existing().activeRole &&
+                       incoming().organisation == existing().organisation &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'demoSeeded', 'updatedAt']);
 
       allow delete: if false;
 

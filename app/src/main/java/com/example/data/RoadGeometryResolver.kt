@@ -151,15 +151,36 @@ object RoadGeometryResolver {
             "https://router.project-osrm.org/route/v1/driving/%.6f,%.6f;%.6f,%.6f?overview=full&geometries=geojson",
             start.second, start.first, end.second, end.first
         )
+        val url = URL(urlStr)
+        if (!url.protocol.equals("https", ignoreCase = true) ||
+            !url.host.equals("router.project-osrm.org", ignoreCase = true)
+        ) {
+            return null
+        }
         var conn: HttpURLConnection? = null
         return try {
-            conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+            conn = (url.openConnection() as HttpURLConnection).apply {
                 connectTimeout = 5000
                 readTimeout = 5000
+                instanceFollowRedirects = false
                 setRequestProperty("User-Agent", "DigSafeMumbaiApp/1.0 (Android; Municipal GIS)")
             }
             if (conn.responseCode != HttpURLConnection.HTTP_OK) return null
-            val body = conn.inputStream.bufferedReader().use { it.readText() }
+            val maxBytes = 1_048_576
+            val rawBytes = conn.inputStream.use { stream ->
+                val out = java.io.ByteArrayOutputStream()
+                val buf = ByteArray(8192)
+                var total = 0
+                while (true) {
+                    val read = stream.read(buf)
+                    if (read == -1) break
+                    total += read
+                    if (total > maxBytes) return null
+                    out.write(buf, 0, read)
+                }
+                out.toByteArray()
+            }
+            val body = rawBytes.toString(Charsets.UTF_8)
             val root = JSONObject(body)
             val routes = root.optJSONArray("routes") ?: return null
             if (routes.length() == 0) return null
@@ -171,11 +192,15 @@ object RoadGeometryResolver {
                 val c = coords.getJSONArray(i)
                 val lng = c.getDouble(0)
                 val lat = c.getDouble(1)
-                pts.add(lat to lng)
+                if (lat.isFinite() && lng.isFinite() && lat in -90.0..90.0 && lng in -180.0..180.0) {
+                    pts.add(lat to lng)
+                }
             }
             if (pts.size >= 2) pts else null
         } catch (e: Exception) {
-            Log.d(TAG, "OSRM route fallback used: ${e.message}")
+            if (com.example.BuildConfig.DEBUG) {
+                Log.d(TAG, "OSRM route fallback used: ${e::class.java.simpleName}")
+            }
             null
         } finally {
             conn?.disconnect()

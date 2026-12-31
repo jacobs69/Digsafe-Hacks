@@ -194,12 +194,16 @@ class DigSafeAiRepository {
             return withTimeout(PRIMARY_TIMEOUT_MS) { block(primary) }
         } catch (e: TimeoutCancellationException) {
             currentCoroutineContext().ensureActive()
-            Log.w(TAG, "Primary model timed out after ${PRIMARY_TIMEOUT_MS}ms; failing over", e)
+            if (com.example.BuildConfig.DEBUG) {
+                Log.w(TAG, "Primary model timed out after ${PRIMARY_TIMEOUT_MS}ms; failing over")
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             if (!isTransientAiFailure(e)) throw e
-            Log.w(TAG, "Primary model transient error; failing over", e)
+            if (com.example.BuildConfig.DEBUG) {
+                Log.w(TAG, "Primary model transient error; failing over")
+            }
         }
         return withTimeout(FALLBACK_TIMEOUT_MS) { block(fallback) }
     }

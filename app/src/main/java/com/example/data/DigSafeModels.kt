@@ -62,7 +62,7 @@ enum class UserRole(
 
     companion object {
         fun safeFrom(raw: String?): UserRole =
-            entries.firstOrNull { it.name == raw } ?: MUNICIPAL_AUTHORITY
+            entries.firstOrNull { it.name == raw } ?: CITIZEN
     }
 }
 
@@ -145,8 +145,8 @@ data class UserProfile(
     @DocumentId val id: String = "",
     val userId: String = "",
     val displayName: String = "",
-    val activeRole: String = UserRole.MUNICIPAL_AUTHORITY.name,
-    val organisation: String = UserRole.MUNICIPAL_AUTHORITY.defaultOrganisation,
+    val activeRole: String = UserRole.CITIZEN.name,
+    val organisation: String = UserRole.CITIZEN.defaultOrganisation,
     val demoSeeded: Boolean = false,
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null

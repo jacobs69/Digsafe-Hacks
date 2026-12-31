@@ -116,12 +116,21 @@ class DigSafeRepository(
             val westernRoadSnap = userDoc(uid).collection("roads").document("WL-ROAD-01").get().await()
             val westernContractSnap = userDoc(uid).collection("contracts").document("CON-WL-01").get().await()
 
-            val roleToSet = initialRole ?: UserRole.safeFrom(profileSnap.getString("activeRole"))
+            val allowedSelfRoles = setOf(
+                UserRole.CITIZEN,
+                UserRole.UTILITY_COMPANY,
+                UserRole.MUNICIPAL_AUTHORITY,
+                UserRole.AUDITOR,
+                UserRole.TRAFFIC_AUTHORITY
+            )
+            val existingRole = profileSnap.getString("activeRole")?.let { UserRole.safeFrom(it) }
+            val safeInitialRole = initialRole?.takeIf { it in allowedSelfRoles } ?: UserRole.CITIZEN
+            val roleToSet = existingRole ?: safeInitialRole
             val safeName = displayName.ifBlank { "DigSafe User" }.take(100)
             val safeOrg = roleToSet.defaultOrganisation.take(120)
             val nowTs = FieldValue.serverTimestamp()
 
-            // Step 1: Ensure user profile exists and reflects requested login role
+            // Step 1: Assign role only once at account creation; keep activeRole immutable afterwards
             if (!profileSnap.exists()) {
                 userDoc(uid).set(
                     mapOf(
@@ -134,19 +143,13 @@ class DigSafeRepository(
                         "updatedAt" to nowTs
                     )
                 ).await()
-            } else {
-                val roleChanged = initialRole != null && profileSnap.getString("activeRole") != initialRole.name
-                val notSeededFlag = profileSnap.getBoolean("demoSeeded") != true
-                if (roleChanged || notSeededFlag) {
-                    userDoc(uid).update(
-                        mapOf(
-                            "activeRole" to roleToSet.name,
-                            "organisation" to safeOrg,
-                            "demoSeeded" to true,
-                            "updatedAt" to nowTs
-                        )
-                    ).await()
-                }
+            } else if (profileSnap.getBoolean("demoSeeded") != true) {
+                userDoc(uid).update(
+                    mapOf(
+                        "demoSeeded" to true,
+                        "updatedAt" to nowTs
+                    )
+                ).await()
             }
 
             // Step 2: Seed Batch 1 (Western Line Roads + Contractors + Proposals) only if not already seeded
@@ -377,25 +380,6 @@ class DigSafeRepository(
         batch.commit().await()
     }
 
-    suspend fun switchActiveRole(role: UserRole): Result<Unit> {
-        val uid = auth.currentUser?.uid ?: return Result.failure(IllegalStateException("Not signed in"))
-        val path = "users/$uid"
-        return try {
-            userDoc(uid).update(
-                mapOf(
-                    "activeRole" to role.name,
-                    "organisation" to role.defaultOrganisation,
-                    "updatedAt" to FieldValue.serverTimestamp()
-                )
-            ).await()
-            Result.success(Unit)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            handleFirestoreError(e, OperationType.UPDATE, path)
-            Result.failure(e)
-        }
-    }
 
     suspend fun submitWorkProposal(
         projectName: String,

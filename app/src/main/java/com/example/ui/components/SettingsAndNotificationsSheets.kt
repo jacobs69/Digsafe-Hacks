@@ -38,7 +38,6 @@ fun SettingsBottomSheet(
     onSelectLanguage: (AppLanguage) -> Unit,
     onDismiss: () -> Unit,
     activeRoleLabel: String? = null,
-    onOpenRoleSwitcher: (() -> Unit)? = null,
     onSignOut: (() -> Unit)? = null,
     onSignIn: (() -> Unit)? = null
 ) {
@@ -168,7 +167,7 @@ fun SettingsBottomSheet(
                 }
             }
 
-            if ((activeRoleLabel != null && onOpenRoleSwitcher != null) || onSignOut != null || onSignIn != null) {
+            if (activeRoleLabel != null || onSignOut != null || onSignIn != null) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -178,53 +177,38 @@ fun SettingsBottomSheet(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
-                    if (activeRoleLabel != null && onOpenRoleSwitcher != null) {
+                    if (activeRoleLabel != null) {
                         Surface(
                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                             shape = RoundedCornerShape(4.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable {
-                                    onDismiss()
-                                    onOpenRoleSwitcher()
-                                }
-                                .testTag("settings_switch_domain_button")
+                                .testTag("settings_active_role_info")
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.SwitchAccount,
-                                        contentDescription = s.switchDomain,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                    Spacer(Modifier.width(10.dp))
-                                    Column {
-                                        Text(
-                                            text = s.switchDomain,
-                                            style = MaterialTheme.typography.titleSmall,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                        Text(
-                                            text = activeRoleLabel,
-                                            style = MonoCodeStyle,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
                                 Icon(
-                                    imageVector = Icons.Default.ChevronRight,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    imageVector = Icons.Default.VerifiedUser,
+                                    contentDescription = activeRoleLabel,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(20.dp)
                                 )
+                                Spacer(Modifier.width(10.dp))
+                                Column {
+                                    Text(
+                                        text = "Assigned Account Role",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Text(
+                                        text = activeRoleLabel,
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
                             }
                         }
                     }

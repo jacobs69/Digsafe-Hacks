@@ -121,8 +121,10 @@ class DigSafeViewModel(
             _seedingInProgress.value = true
             val res = repository.ensureWorkspaceSeeded(userDisplayName, initialRole)
             res.onFailure { err ->
-                Log.e(TAG, "Failed to seed workspace", err)
-                _snackbarMessage.value = "Workspace sync warning: ${err.localizedMessage ?: "Check connection"}"
+                if (com.example.BuildConfig.DEBUG) {
+                    Log.e(TAG, "Failed to seed workspace", err)
+                }
+                _snackbarMessage.value = "Unable to sync workspace. Please check your connection."
             }
             _seedingInProgress.value = false
         }
@@ -192,8 +194,8 @@ class DigSafeViewModel(
                 profile = a.profile ?: UserProfile(
                     userId = currentUserId,
                     displayName = userDisplayName.ifBlank { "DigSafe User" },
-                    activeRole = (initialRole ?: UserRole.MUNICIPAL_AUTHORITY).name,
-                    organisation = (initialRole ?: UserRole.MUNICIPAL_AUTHORITY).defaultOrganisation,
+                    activeRole = (initialRole ?: UserRole.CITIZEN).name,
+                    organisation = (initialRole ?: UserRole.CITIZEN).defaultOrganisation,
                     demoSeeded = sortedRoads.isNotEmpty()
                 ),
                 roads = sortedRoads,
@@ -227,8 +229,10 @@ class DigSafeViewModel(
             .firstOrNull()
         if (firestoreError == null && error is CancellationException) throw error
         val rootError = firestoreError ?: error
-        Log.w(TAG, "Error observing DigSafe workspace", rootError)
-        emit(WorkspaceState.Error(rootError.message ?: "Unable to connect to DigSafe database."))
+        if (com.example.BuildConfig.DEBUG) {
+            Log.w(TAG, "Error observing DigSafe workspace", rootError)
+        }
+        emit(WorkspaceState.Error("Unable to connect to DigSafe database. Please check your connection and retry."))
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000L),
@@ -239,18 +243,17 @@ class DigSafeViewModel(
         (workspaceState.value as? WorkspaceState.Ready)?.data
 
     private fun currentRole(): UserRole =
-        currentData()?.activeRole ?: UserRole.MUNICIPAL_AUTHORITY
+        currentData()?.activeRole ?: UserRole.CITIZEN
+
+    private fun requireRole(vararg allowed: UserRole, actionLabel: String): Boolean {
+        val role = currentRole()
+        if (role in allowed) return true
+        _snackbarMessage.value = "Your assigned role (${role.shortLabel}) is not authorized to $actionLabel."
+        return false
+    }
 
     fun clearSnackbar() {
         _snackbarMessage.value = null
-    }
-
-    fun switchRole(role: UserRole) {
-        viewModelScope.launch {
-            repository.switchActiveRole(role)
-                .onSuccess { _snackbarMessage.value = "Switched Demo Role to ${role.displayName}" }
-                .onFailure { _snackbarMessage.value = it.localizedMessage ?: "Role switch failed" }
-        }
     }
 
     fun submitProposal(
@@ -269,6 +272,9 @@ class DigSafeViewModel(
         estimatedCostInr: Double,
         technicalSpecs: String
     ) {
+        if (!requireRole(UserRole.UTILITY_COMPANY, UserRole.MUNICIPAL_AUTHORITY, actionLabel = "submit excavation proposals")) {
+            return
+        }
         if (projectName.trim().length < 3) {
             _snackbarMessage.value = "Project name must be at least 3 characters."
             return
@@ -309,6 +315,7 @@ class DigSafeViewModel(
     }
 
     fun createJointPlanFromConflict(conflict: ConflictAlert) {
+        if (!requireRole(UserRole.MUNICIPAL_AUTHORITY, actionLabel = "combine joint excavation plans")) return
         val data = currentData() ?: return
         val relatedProposals = data.proposals.filter { it.id in conflict.proposalIds || it.roadId == conflict.roadId }
             .filter { it.status !in listOf("COMPLETED", "REJECTED") }
@@ -328,6 +335,7 @@ class DigSafeViewModel(
     }
 
     fun approveJointPlan(plan: JointWorkPlan) {
+        if (!requireRole(UserRole.MUNICIPAL_AUTHORITY, actionLabel = "approve joint work plans")) return
         viewModelScope.launch {
             repository.approveJointWorkPlan(plan, currentRole())
                 .onSuccess {
@@ -340,6 +348,7 @@ class DigSafeViewModel(
     }
 
     fun approveProposal(proposal: WorkProposal) {
+        if (!requireRole(UserRole.MUNICIPAL_AUTHORITY, actionLabel = "approve work proposals")) return
         viewModelScope.launch {
             repository.approveSingleProposal(proposal, currentRole())
                 .onSuccess {
@@ -352,6 +361,7 @@ class DigSafeViewModel(
     }
 
     fun addContractAmendment(contract: ContractRecord, newAmountInr: Double, reason: String) {
+        if (!requireRole(UserRole.MUNICIPAL_AUTHORITY, UserRole.AUDITOR, actionLabel = "record contract amendments")) return
         if (reason.trim().length < 3) {
             _snackbarMessage.value = "Please enter an amendment justification (min 3 chars)."
             return
@@ -368,6 +378,7 @@ class DigSafeViewModel(
     }
 
     fun updateAnomalyStatus(alert: FinancialAlert, newStatus: String, notes: String) {
+        if (!requireRole(UserRole.AUDITOR, UserRole.MUNICIPAL_AUTHORITY, actionLabel = "update audit alerts")) return
         viewModelScope.launch {
             repository.updateFinancialAlertStatus(alert, newStatus, notes, currentRole())
                 .onSuccess {
@@ -392,6 +403,7 @@ class DigSafeViewModel(
         photoTag: String = "",
         photoBase64: String = ""
     ) {
+        if (!requireRole(UserRole.UTILITY_COMPANY, UserRole.MUNICIPAL_AUTHORITY, UserRole.AUDITOR, actionLabel = "log field progress")) return
         if (summary.trim().length < 3) {
             _snackbarMessage.value = "Please enter a brief work summary."
             return
@@ -432,6 +444,7 @@ class DigSafeViewModel(
         duringTag: String,
         afterTag: String
     ) {
+        if (!requireRole(UserRole.UTILITY_COMPANY, UserRole.MUNICIPAL_AUTHORITY, UserRole.AUDITOR, actionLabel = "upload restoration evidence")) return
         viewModelScope.launch {
             repository.uploadRestorationPhotos(
                 inspection = inspection,
@@ -460,6 +473,7 @@ class DigSafeViewModel(
         missingFinishing: String? = null,
         beforeAfterDiff: String? = null
     ) {
+        if (!requireRole(UserRole.MUNICIPAL_AUTHORITY, UserRole.AUDITOR, actionLabel = "verify restoration inspections")) return
         val statusEnum = RestorationStatus.safeFrom(newStatus)
         viewModelScope.launch {
             repository.decideRestorationInspection(
@@ -516,6 +530,7 @@ class DigSafeViewModel(
     }
 
     fun moderateCitizenReport(report: CitizenReport, newStatus: String, response: String) {
+        if (!requireRole(UserRole.MUNICIPAL_AUTHORITY, UserRole.TRAFFIC_AUTHORITY, UserRole.AUDITOR, actionLabel = "moderate citizen reports")) return
         viewModelScope.launch {
             repository.moderateCitizenReport(report, newStatus, response, currentRole())
                 .onSuccess { _snackbarMessage.value = "${report.reportCode} updated to $newStatus." }
@@ -524,6 +539,7 @@ class DigSafeViewModel(
     }
 
     fun publishAdvisory(advisory: TrafficAdvisory) {
+        if (!requireRole(UserRole.TRAFFIC_AUTHORITY, UserRole.MUNICIPAL_AUTHORITY, actionLabel = "publish traffic advisories")) return
         viewModelScope.launch {
             repository.publishTrafficAdvisory(advisory, currentRole())
                 .onSuccess { _snackbarMessage.value = "Traffic Advisory ${advisory.advisoryCode} is now LIVE on Citizen Portal." }
@@ -532,6 +548,7 @@ class DigSafeViewModel(
     }
 
     fun saveDraftAdvisory(simulation: TrafficImpactResult) {
+        if (!requireRole(UserRole.TRAFFIC_AUTHORITY, UserRole.MUNICIPAL_AUTHORITY, actionLabel = "save traffic advisories")) return
         viewModelScope.launch {
             repository.createDraftTrafficAdvisory(simulation, currentRole())
                 .onSuccess { _snackbarMessage.value = "Saved ${simulation.scenario.shortCode} draft advisory for ${simulation.targetRoad.name}." }
@@ -636,7 +653,9 @@ class DigSafeViewModel(
                     throw e
                 }
             } catch (e: Exception) {
-                Log.w(TAG, "Cloud AI unavailable; serving Trie+SEO live Firebase match", e)
+                if (com.example.BuildConfig.DEBUG) {
+                    Log.w(TAG, "Cloud AI unavailable; serving Trie+SEO live Firebase match", e)
+                }
                 if (trieResult != null) {
                     _chatHistory.value = _chatHistory.value + ChatTurn(
                         isUser = false,
@@ -675,12 +694,12 @@ class DigSafeViewModel(
                 val result = aiRepository.analyzeTenderDocumentStructured(tenderText)
                 _tenderAiState.value = TenderAiState.Success(result)
             } catch (e: TimeoutCancellationException) {
-                Log.e(TAG, "Tender extraction timed out", e)
+                if (com.example.BuildConfig.DEBUG) Log.e(TAG, "Tender extraction timed out", e)
                 _tenderAiState.value = TenderAiState.Error("Document extraction timed out. Please retry.")
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e(TAG, "Tender extraction failed", e)
+                if (com.example.BuildConfig.DEBUG) Log.e(TAG, "Tender extraction failed", e)
                 _tenderAiState.value = TenderAiState.Error(formatAiError(e, "Could not extract contract JSON."))
             }
         }
@@ -705,12 +724,12 @@ class DigSafeViewModel(
                 )
                 _restorationVisionState.value = RestorationVisionState.Success(result)
             } catch (e: TimeoutCancellationException) {
-                Log.e(TAG, "3-photo restoration AI timed out", e)
+                if (com.example.BuildConfig.DEBUG) Log.e(TAG, "3-photo restoration AI timed out", e)
                 _restorationVisionState.value = RestorationVisionState.Error("Analysis timed out. Retry.")
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e(TAG, "3-photo restoration AI failed", e)
+                if (com.example.BuildConfig.DEBUG) Log.e(TAG, "3-photo restoration AI failed", e)
                 _restorationVisionState.value = RestorationVisionState.Error(formatAiError(e, "AI analysis failed."))
             }
         }
@@ -738,13 +757,13 @@ class DigSafeViewModel(
                     _visionAiState.value = AiStreamState.Error("Vision comparison returned empty output.")
                 }
             } catch (e: TimeoutCancellationException) {
-                Log.e(TAG, "Vision comparison timed out", e)
+                if (com.example.BuildConfig.DEBUG) Log.e(TAG, "Vision comparison timed out", e)
                 _visionAiState.value = AiStreamState.Error("Image comparison timed out. Please try again.")
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e(TAG, "Vision comparison failed", e)
-                _visionAiState.value = AiStreamState.Error(e.localizedMessage ?: "AI vision comparison failed.")
+                if (com.example.BuildConfig.DEBUG) Log.e(TAG, "Vision comparison failed", e)
+                _visionAiState.value = AiStreamState.Error("AI vision comparison failed. Please retry.")
             }
         }
     }

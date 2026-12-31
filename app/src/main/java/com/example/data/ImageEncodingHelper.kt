@@ -50,7 +50,7 @@ object ImageEncodingHelper {
     }
 
     fun decodeBase64ToBitmap(base64: String?): Bitmap? {
-        if (base64.isNullOrBlank()) return null
+        if (base64.isNullOrBlank() || base64.length > 400_000) return null
         val key = base64.hashCode()
         decodedCache.get(key)?.takeIf { !it.isRecycled }?.let { return it }
         return try {
