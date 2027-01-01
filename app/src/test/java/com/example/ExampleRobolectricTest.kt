@@ -61,4 +61,22 @@ class ExampleRobolectricTest {
         assertEquals(UserRole.CITIZEN, UserRole.safeFrom("UNKNOWN_PRIVILEGED_ROLE"))
         assertEquals(UserRole.CITIZEN, UserRole.safeFrom(null))
     }
+
+    @Test
+    fun `role badge ids and offline demo workspaces match all five domains`() {
+        val expected = mapOf(
+            UserRole.CITIZEN to "CL-01",
+            UserRole.UTILITY_COMPANY to "UTIL-01",
+            UserRole.MUNICIPAL_AUTHORITY to "BMC-officer-01",
+            UserRole.AUDITOR to "AUD-01",
+            UserRole.TRAFFIC_AUTHORITY to "TRF-01"
+        )
+        expected.forEach { (role, badge) ->
+            assertEquals(badge, role.badgeId)
+            val workspace = com.example.data.DigSafeSeedData.buildGuestWorkspaceData(role)
+            assertEquals(role, workspace.activeRole)
+            assertTrue("Expected roads in offline demo for $role", workspace.roads.isNotEmpty())
+            assertTrue("Expected proposals in offline demo for $role", workspace.proposals.isNotEmpty())
+        }
+    }
 }

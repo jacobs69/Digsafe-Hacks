@@ -43,7 +43,8 @@ import com.example.ui.theme.*
 fun AuthScreen(
     currentLanguage: AppLanguage = AppLanguage.EN,
     onAuthSuccess: (UserRole) -> Unit,
-    onContinueAsGuest: () -> Unit
+    onContinueAsGuest: () -> Unit,
+    onContinueAsOfflineDemo: (UserRole) -> Unit = {}
 ) {
     val s = LocalAppStrings.current
     val context = LocalContext.current
@@ -206,6 +207,7 @@ fun AuthScreen(
                         RoleLoginRow(
                             title = s.roleCitizen,
                             subtitle = s.roleCitizenSub,
+                            badgeId = UserRole.CITIZEN.badgeId,
                             icon = Icons.Default.People,
                             accent = BentoGreen,
                             selected = selectedRole == UserRole.CITIZEN,
@@ -216,6 +218,7 @@ fun AuthScreen(
                         RoleLoginRow(
                             title = s.roleCompany,
                             subtitle = s.roleCompanySub,
+                            badgeId = UserRole.UTILITY_COMPANY.badgeId,
                             icon = Icons.Default.ElectricalServices,
                             accent = BentoSky,
                             selected = selectedRole == UserRole.UTILITY_COMPANY,
@@ -226,6 +229,7 @@ fun AuthScreen(
                         RoleLoginRow(
                             title = s.roleBmc,
                             subtitle = s.roleBmcSub,
+                            badgeId = UserRole.MUNICIPAL_AUTHORITY.badgeId,
                             icon = Icons.Default.AccountBalance,
                             accent = BentoVolt,
                             selected = selectedRole == UserRole.MUNICIPAL_AUTHORITY,
@@ -236,6 +240,7 @@ fun AuthScreen(
                         RoleLoginRow(
                             title = s.roleAuditor,
                             subtitle = s.roleAuditorSub,
+                            badgeId = UserRole.AUDITOR.badgeId,
                             icon = Icons.Default.FactCheck,
                             accent = BentoVolt,
                             selected = selectedRole == UserRole.AUDITOR,
@@ -246,6 +251,7 @@ fun AuthScreen(
                         RoleLoginRow(
                             title = s.roleTraffic,
                             subtitle = s.roleTrafficSub,
+                            badgeId = UserRole.TRAFFIC_AUTHORITY.badgeId,
                             icon = Icons.Default.Traffic,
                             accent = BentoPink,
                             selected = selectedRole == UserRole.TRAFFIC_AUTHORITY,
@@ -330,21 +336,57 @@ fun AuthScreen(
                     }
                 }
 
-                OutlinedButton(
-                    onClick = onContinueAsGuest,
-                    enabled = !isLoading,
-                    border = BorderStroke(1.dp, Color(0xFF2D2D38)),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFE4E4EC)),
-                    shape = RoundedCornerShape(50),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .testTag("guest_mode_button")
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(Icons.Default.Map, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(s.exploreAsGuest, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+                    OutlinedButton(
+                        onClick = { onContinueAsOfflineDemo(selectedRole) },
+                        enabled = !isLoading,
+                        border = BorderStroke(1.dp, Color(0xFF3E4C59)),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = BentoVolt),
+                        shape = RoundedCornerShape(50),
+                        modifier = Modifier
+                            .weight(1.25f)
+                            .heightIn(min = 48.dp)
+                            .testTag("offline_demo_button")
+                    ) {
+                        Icon(Icons.Default.PlayCircleOutline, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = "Demo ${selectedRole.badgeId}",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = onContinueAsGuest,
+                        enabled = !isLoading,
+                        border = BorderStroke(1.dp, Color(0xFF2D2D38)),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFE4E4EC)),
+                        shape = RoundedCornerShape(50),
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .testTag("guest_mode_button")
+                    ) {
+                        Icon(Icons.Default.Map, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = s.exploreAsGuest,
+                            style = MaterialTheme.typography.titleSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
+                Text(
+                    text = "Offline demo uses read-only sample data (no password or cloud writes). Sign in with Google for live saved workspaces.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color(0xFF7E8E9A),
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
             }
         }
     }
@@ -354,6 +396,7 @@ fun AuthScreen(
 private fun RoleLoginRow(
     title: String,
     subtitle: String,
+    badgeId: String,
     icon: ImageVector,
     accent: Color,
     selected: Boolean,
@@ -385,13 +428,32 @@ private fun RoleLoginRow(
         )
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                color = if (selected) Color.White else Color(0xFFCBD5DC),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = if (selected) Color.White else Color(0xFFCBD5DC),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                Surface(
+                    color = if (selected) accent.copy(alpha = 0.2f) else Color(0xFF1E222A),
+                    border = BorderStroke(1.dp, if (selected) accent.copy(alpha = 0.6f) else Color(0xFF2D333D)),
+                    shape = RoundedCornerShape(4.dp)
+                ) {
+                    Text(
+                        text = badgeId,
+                        style = MonoCodeStyle.copy(fontSize = 9.5.sp, fontWeight = FontWeight.Bold),
+                        color = if (selected) accent else Color(0xFF9AA5B1),
+                        maxLines = 1,
+                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                    )
+                }
+            }
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,

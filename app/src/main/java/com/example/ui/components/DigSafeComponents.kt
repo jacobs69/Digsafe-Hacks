@@ -139,12 +139,66 @@ fun DemoDataNoticeBar(
             )
             Spacer(Modifier.width(8.dp))
             Text(
-                text = "WORKSPACE  ·  ${activeRole.displayName}",
+                text = "WORKSPACE  ·  ${activeRole.displayName}  ·  ${activeRole.badgeId}",
                 style = MonoCodeStyle.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp),
                 color = Color.White,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+        }
+    }
+}
+
+@Composable
+fun OfflineDemoNoticeBar(
+    message: String,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        color = Color(0xFF1F2937),
+        border = BorderStroke(1.dp, WarningAmber.copy(alpha = 0.55f)),
+        shape = RoundedCornerShape(0.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("offline_demo_notice_bar")
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 12.dp, end = 6.dp, top = 2.dp, bottom = 2.dp)
+                .heightIn(min = 48.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(7.dp)
+                    .background(WarningAmber)
+            )
+            Text(
+                text = message,
+                style = MonoCodeStyle.copy(fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold),
+                color = Color(0xFFFDE68A),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            if (!actionLabel.isNullOrBlank() && onAction != null) {
+                TextButton(
+                    onClick = onAction,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("offline_demo_sign_in_btn")
+                ) {
+                    Text(
+                        text = actionLabel,
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                        color = BentoVolt
+                    )
+                }
+            }
         }
     }
 }

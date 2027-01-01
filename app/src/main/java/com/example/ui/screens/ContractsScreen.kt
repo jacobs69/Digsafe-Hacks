@@ -29,8 +29,10 @@ import com.example.viewmodel.DigSafeWorkspaceData
 @Composable
 fun ContractsScreen(
     data: DigSafeWorkspaceData,
-    viewModel: DigSafeViewModel,
+    viewModel: DigSafeViewModel? = null,
     initialTab: Int = 0,
+    isOfflineDemo: Boolean = false,
+    onRequestSignIn: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     if (data.activeRole == UserRole.CITIZEN) {
@@ -72,6 +74,13 @@ fun ContractsScreen(
             .fillMaxSize()
             .testTag("contracts_screen")
     ) {
+        if (isOfflineDemo || viewModel == null) {
+            OfflineDemoNoticeBar(
+                message = "Offline Demo (${data.activeRole.badgeId}) — Read-only sample contracts & alerts.",
+                actionLabel = if (onRequestSignIn != null) "SIGN IN" else null,
+                onAction = onRequestSignIn
+            )
+        }
         PrimaryTabRow(
             selectedTabIndex = selectedTab,
             containerColor = MaterialTheme.colorScheme.surface
@@ -99,10 +108,12 @@ fun ContractsScreen(
         when (selectedTab) {
             0 -> FinancialAnomaliesTab(
                 data = data,
+                readOnly = viewModel == null,
                 onReviewAlert = { alertToReview = it }
             )
             1 -> ContractRegistryTab(
                 data = data,
+                readOnly = viewModel == null,
                 onAddAmendment = { amendmentTarget = it }
             )
             2 -> ContractorPerformanceTab(data = data)
@@ -151,10 +162,10 @@ fun ContractsScreen(
                 Button(
                     onClick = {
                         val newAmt = amountInput.toDoubleOrNull() ?: contract.revisedAmountInr
-                        viewModel.addContractAmendment(contract, newAmt, reasonInput)
+                        viewModel?.addContractAmendment(contract, newAmt, reasonInput)
                         amendmentTarget = null
                     },
-                    enabled = reasonInput.trim().length >= 3,
+                    enabled = viewModel != null && reasonInput.trim().length >= 3,
                     shape = RoundedCornerShape(4.dp)
                 ) { Text("Save") }
             },
@@ -211,9 +222,10 @@ fun ContractsScreen(
             confirmButton = {
                 Button(
                     onClick = {
-                        viewModel.updateAnomalyStatus(alert, chosenStatus, auditorNotes)
+                        viewModel?.updateAnomalyStatus(alert, chosenStatus, auditorNotes)
                         alertToReview = null
                     },
+                    enabled = viewModel != null,
                     shape = RoundedCornerShape(4.dp),
                     modifier = Modifier.testTag("confirm_audit_review_btn")
                 ) { Text("Decide") }
@@ -228,6 +240,7 @@ fun ContractsScreen(
 @Composable
 private fun FinancialAnomaliesTab(
     data: DigSafeWorkspaceData,
+    readOnly: Boolean = false,
     onReviewAlert: (FinancialAlert) -> Unit
 ) {
     LazyColumn(
@@ -315,19 +328,21 @@ private fun FinancialAnomaliesTab(
                                 }
                             }
                         }
-                        Spacer(Modifier.height(8.dp))
-                        Button(
-                            onClick = { onReviewAlert(alert) },
-                            shape = RoundedCornerShape(4.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = DeepNavy),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 42.dp)
-                                .testTag("review_anomaly_${alert.alertCode}")
-                        ) {
-                            Icon(Icons.Default.Gavel, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Review")
+                        if (!readOnly) {
+                            Spacer(Modifier.height(8.dp))
+                            Button(
+                                onClick = { onReviewAlert(alert) },
+                                shape = RoundedCornerShape(4.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = DeepNavy),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .testTag("review_anomaly_${alert.alertCode}")
+                            ) {
+                                Icon(Icons.Default.Gavel, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Review")
+                            }
                         }
                     }
                 }
@@ -339,6 +354,7 @@ private fun FinancialAnomaliesTab(
 @Composable
 private fun ContractRegistryTab(
     data: DigSafeWorkspaceData,
+    readOnly: Boolean = false,
     onAddAmendment: (ContractRecord) -> Unit
 ) {
     val totalOriginal = data.contracts.sumOf { it.originalAmountInr }
@@ -438,16 +454,18 @@ private fun ContractRegistryTab(
                         }
                     }
 
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedButton(
-                        onClick = { onAddAmendment(con) },
-                        shape = RoundedCornerShape(4.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                        modifier = Modifier.fillMaxWidth().testTag("amend_contract_${con.contractCode}")
-                    ) {
-                        Icon(Icons.Default.EditNote, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Amend")
+                    if (!readOnly) {
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick = { onAddAmendment(con) },
+                            shape = RoundedCornerShape(4.dp),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("amend_contract_${con.contractCode}")
+                        ) {
+                            Icon(Icons.Default.EditNote, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Amend")
+                        }
                     }
                 }
             }

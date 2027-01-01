@@ -14,48 +14,56 @@ import java.util.TimeZone
 enum class UserRole(
     val displayName: String,
     val shortLabel: String,
+    val badgeId: String,
     val defaultOrganisation: String,
     val summary: String
 ) {
     SUPER_ADMIN(
         displayName = "Super Administrator",
         shortLabel = "Super Admin",
+        badgeId = "ADM-01",
         defaultOrganisation = "DigSafe State Infrastructure Directorate (Demo)",
         summary = "Full city-wide governance, organisations, audit logs, and analytics."
     ),
     MUNICIPAL_AUTHORITY(
         displayName = "Municipal Authority",
         shortLabel = "Municipal",
+        badgeId = "BMC-officer-01",
         defaultOrganisation = "Brihanmumbai Municipal Corp — Roads Dept (Demo)",
         summary = "Review proposals, approve Joint Work Plans, contracts, and restorations."
     ),
     UTILITY_COMPANY(
         displayName = "Utility Company",
         shortLabel = "Utility",
+        badgeId = "UTIL-01",
         defaultOrganisation = "Mumbai Hydraulic Engineering Dept (Demo)",
         summary = "Submit excavation proposals, view overlaps, and coordinate schedules."
     ),
     CONTRACTOR(
         displayName = "Contractor",
         shortLabel = "Contractor",
+        badgeId = "CON-01",
         defaultOrganisation = "Sahyadri Infra Works Pvt. Ltd. (Demo)",
         summary = "Log daily progress, upload geo-tagged site evidence, and request inspections."
     ),
     TRAFFIC_AUTHORITY(
         displayName = "Traffic Authority",
         shortLabel = "Traffic",
+        badgeId = "TRF-01",
         defaultOrganisation = "Mumbai Traffic Police Command (Demo)",
         summary = "Review lane closures, configure diversions, and publish official advisories."
     ),
     AUDITOR(
         displayName = "Auditor / Inspector",
         shortLabel = "Auditor",
+        badgeId = "AUD-01",
         defaultOrganisation = "Municipal Audit & Vigilance Directorate (Demo)",
         summary = "Review financial anomalies, inspect restorations, and escalate discrepancies."
     ),
     CITIZEN(
         displayName = "Citizen",
         shortLabel = "Citizen",
+        badgeId = "CL-01",
         defaultOrganisation = "Mumbai Public Portal (Demo)",
         summary = "View public road closures, diversion routes, and report roadwork issues."
     );

@@ -931,10 +931,10 @@ object DigSafeSeedData {
     )
 
     /**
-     * Builds an instant read-only in-memory workspace for Guest Mode
+     * Builds an instant read-only in-memory workspace for Guest Mode or the Offline Demo Sandbox
      * (never touches Firestore and complies with strict Google Sign-In auth rules).
      */
-    fun buildGuestWorkspaceData(): com.example.viewmodel.DigSafeWorkspaceData {
+    fun buildGuestWorkspaceData(role: UserRole = UserRole.CITIZEN): com.example.viewmodel.DigSafeWorkspaceData {
         val now = Timestamp.now()
         val roadObjs = (roads() + centralAndHarbourRoads() + goregaonAndExtendedRoads()).map { (id, m) ->
             @Suppress("UNCHECKED_CAST")
@@ -1148,22 +1148,102 @@ object DigSafeSeedData {
                 updatedAt = now
             )
         }
+        val amendmentObjs = amendments().map { (id, m) ->
+            ContractAmendment(
+                id = id,
+                contractId = m["contractId"] as String,
+                contractCode = m["contractCode"] as String,
+                versionNumber = m["versionNumber"] as Int,
+                previousAmountInr = m["previousAmountInr"] as Double,
+                revisedAmountInr = m["revisedAmountInr"] as Double,
+                reason = m["reason"] as String,
+                approvalAuthority = m["approvalAuthority"] as String,
+                approvalDate = m["approvalDate"] as String,
+                demoRecord = true,
+                createdAt = now
+            )
+        }
+        val progressObjs = progressReports().map { (id, m) ->
+            WorkProgressReport(
+                id = id,
+                proposalId = m["proposalId"] as String,
+                projectName = m["projectName"] as String,
+                roadId = m["roadId"] as String,
+                contractorName = m["contractorName"] as String,
+                stageIndex = m["stageIndex"] as Int,
+                stageLabel = m["stageLabel"] as String,
+                reportedPct = m["reportedPct"] as Int,
+                verifiedPct = m["verifiedPct"] as Int,
+                workSummary = m["workSummary"] as String,
+                quantityCompleted = m["quantityCompleted"] as String,
+                labourEquipment = m["labourEquipment"] as String,
+                issuesEncountered = m["issuesEncountered"] as String,
+                gpsTag = m["gpsTag"] as String,
+                reportDate = m["reportDate"] as String,
+                evidenceTag = m["evidenceTag"] as String,
+                demoRecord = true,
+                createdAt = now
+            )
+        }
+        val alertObjs = financialAlerts().map { (id, m) ->
+            FinancialAlert(
+                id = id,
+                alertCode = m["alertCode"] as String,
+                contractId = m["contractId"] as String,
+                contractCode = m["contractCode"] as String,
+                roadId = m["roadId"] as String,
+                contractorName = m["contractorName"] as String,
+                anomalyType = m["anomalyType"] as String,
+                flaggedMetric = m["flaggedMetric"] as String,
+                reason = m["reason"] as String,
+                evidenceSummary = m["evidenceSummary"] as String,
+                severity = m["severity"] as String,
+                reviewStatus = m["reviewStatus"] as String,
+                auditorNotes = m["auditorNotes"] as String,
+                demoRecord = true,
+                createdAt = now,
+                updatedAt = now
+            )
+        }
+        val logObjs = auditLogs().map { (id, m) ->
+            AuditLog(
+                id = id,
+                actorRole = m["actorRole"] as String,
+                organisation = m["organisation"] as String,
+                action = m["action"] as String,
+                entityRef = m["entityRef"] as String,
+                previousValue = m["previousValue"] as String,
+                newValue = m["newValue"] as String,
+                reason = m["reason"] as String,
+                timestampLabel = m["timestampLabel"] as String,
+                createdAt = now
+            )
+        }
+        val profileDisplayName = if (role == UserRole.CITIZEN) {
+            "Citizen Demo (${role.badgeId})"
+        } else {
+            "${role.shortLabel} Demo (${role.badgeId})"
+        }
         return com.example.viewmodel.DigSafeWorkspaceData(
             profile = UserProfile(
-                userId = "guest",
-                displayName = "Guest Visitor",
-                activeRole = UserRole.CITIZEN.name,
-                organisation = "Mumbai Public Portal",
+                userId = "demo_${role.badgeId.lowercase()}",
+                displayName = profileDisplayName,
+                activeRole = role.name,
+                organisation = role.defaultOrganisation,
                 demoSeeded = true
             ),
             roads = roadObjs,
             proposals = propObjs,
             contracts = contractObjs,
+            amendments = amendmentObjs,
             contractors = contractorObjs,
+            progressReports = progressObjs,
             inspections = inspObjs,
+            financialAlerts = alertObjs,
             trafficAdvisories = advObjs,
             citizenReports = repObjs,
             notifications = notifObjs,
+            auditLogs = logObjs,
             conflicts = conflicts,
             wardReiMetrics = wardRei,
             restorationHistory = restorationHistory,

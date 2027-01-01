@@ -38,6 +38,7 @@ fun SettingsBottomSheet(
     onSelectLanguage: (AppLanguage) -> Unit,
     onDismiss: () -> Unit,
     activeRoleLabel: String? = null,
+    activeRoleBadgeId: String? = null,
     onSignOut: (() -> Unit)? = null,
     onSignIn: (() -> Unit)? = null
 ) {
@@ -197,9 +198,9 @@ fun SettingsBottomSheet(
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Spacer(Modifier.width(10.dp))
-                                Column {
+                                Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "Assigned Account Role",
+                                        text = if (onSignIn != null) "Offline Demo Account" else "Assigned Account Role",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -208,6 +209,19 @@ fun SettingsBottomSheet(
                                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
+                                }
+                                if (!activeRoleBadgeId.isNullOrBlank()) {
+                                    Surface(
+                                        color = MaterialTheme.colorScheme.primaryContainer,
+                                        shape = RoundedCornerShape(4.dp)
+                                    ) {
+                                        Text(
+                                            text = activeRoleBadgeId,
+                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
