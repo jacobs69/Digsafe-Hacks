@@ -53,7 +53,7 @@ test("Unauthenticated users are denied across user workspace and subcollections"
   await assertFails(unauthDb.collection("users").doc(ALICE_UID).collection("auditLogs").get());
 });
 
-test("User profile create, immutable role enforcement, SUPER_ADMIN denial, and cross-user denial", async () => {
+test("User profile create, allowed role switch, SUPER_ADMIN denial, and cross-user denial", async () => {
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
   const ts = pastDate(10000);
@@ -91,11 +91,27 @@ test("User profile create, immutable role enforcement, SUPER_ADMIN denial, and c
     })
   );
 
-  // Reject runtime role change / privilege escalation
-  await assertFails(
+  // Owner can switch between allowed workspace roles on login with the same email
+  await assertSucceeds(
     aliceDb.collection("users").doc(ALICE_UID).update({
       activeRole: "MUNICIPAL_AUTHORITY",
       organisation: "Brihanmumbai Municipal Corp (Demo)",
+      updatedAt: pastDate(700),
+    })
+  );
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      activeRole: "UTILITY_COMPANY",
+      organisation: "Mahanagar Gas / Utility (Demo)",
+      updatedAt: pastDate(600),
+    })
+  );
+
+  // Reject escalation to SUPER_ADMIN on update
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      activeRole: "SUPER_ADMIN",
+      organisation: "Unauthorized",
       updatedAt: pastDate(500),
     })
   );

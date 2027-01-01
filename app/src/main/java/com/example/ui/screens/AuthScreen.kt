@@ -42,7 +42,8 @@ import com.example.ui.theme.*
 @Composable
 fun AuthScreen(
     currentLanguage: AppLanguage = AppLanguage.EN,
-    onAuthSuccess: (UserRole) -> Unit,
+    onAuthSuccess: (UserRole?) -> Unit,
+    onBeforeGoogleSignIn: (UserRole) -> Unit = {},
     onContinueAsGuest: () -> Unit,
     onContinueAsOfflineDemo: (UserRole) -> Unit = {}
 ) {
@@ -59,7 +60,7 @@ fun AuthScreen(
         attemptAutoSignIn(
             context = context,
             credentialManager = credentialManager,
-            onAuthSuccess = { onAuthSuccess(selectedRole) },
+            onAuthSuccess = { onAuthSuccess(null) },
             onUnauthenticated = { },
             scope = scope
         )
@@ -283,6 +284,8 @@ fun AuthScreen(
                     onClick = {
                         errorMessage = null
                         isLoading = true
+                        // Set intended role BEFORE Firebase AuthStateListener fires
+                        onBeforeGoogleSignIn(selectedRole)
                         onGoogleSignInClicked(
                             context = context,
                             credentialManager = credentialManager,

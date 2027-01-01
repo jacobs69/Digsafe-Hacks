@@ -8,6 +8,7 @@ import com.example.data.*
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -39,7 +40,8 @@ data class DigSafeWorkspaceData(
     val conflicts: List<ConflictAlert> = emptyList(),
     val wardReiMetrics: List<WardReiMetric> = emptyList(),
     val restorationHistory: List<ContractorRestorationHistory> = emptyList(),
-    val citizenRatings: List<CitizenQualityRating> = emptyList()
+    val citizenRatings: List<CitizenQualityRating> = emptyList(),
+    val profileLoaded: Boolean = false
 ) {
     val activeRole: UserRole get() = profile.roleEnum
     val totalRoads: Int get() = roads.size
@@ -116,11 +118,18 @@ class DigSafeViewModel(
     private val _restorationVisionState = MutableStateFlow<RestorationVisionState>(RestorationVisionState.Idle)
     val restorationVisionState: StateFlow<RestorationVisionState> = _restorationVisionState.asStateFlow()
 
+    private val retryTrigger = MutableStateFlow(0)
+
     init {
+        runWorkspaceSeed()
+    }
+
+    private fun runWorkspaceSeed() {
         viewModelScope.launch {
             _seedingInProgress.value = true
             val res = repository.ensureWorkspaceSeeded(userDisplayName, initialRole)
             res.onFailure { err ->
+                if (repository.currentUid() != currentUserId) return@onFailure
                 if (com.example.BuildConfig.DEBUG) {
                     Log.e(TAG, "Failed to seed workspace", err)
                 }
@@ -128,6 +137,11 @@ class DigSafeViewModel(
             }
             _seedingInProgress.value = false
         }
+    }
+
+    fun retrySync() {
+        retryTrigger.update { it + 1 }
+        runWorkspaceSeed()
     }
 
     private val coreGroupA = combine(
@@ -160,79 +174,86 @@ class DigSafeViewModel(
         GroupC(citizen, traffic, notifications, logs, ratings)
     }
 
-    val workspaceState: StateFlow<WorkspaceState> = combine(coreGroupA, coreGroupB, coreGroupC) { a, b, c ->
-        val hasMumbaiCorridors = a.roads.any {
-            it.roadCode.startsWith("WL-ROAD-") || it.roadCode.startsWith("CL-ROAD-") || it.roadCode.startsWith("HL-ROAD-")
-        }
-        val activeRoads = if (hasMumbaiCorridors) {
-            a.roads.filter {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val workspaceState: StateFlow<WorkspaceState> = retryTrigger.flatMapLatest {
+        combine(coreGroupA, coreGroupB, coreGroupC) { a, b, c ->
+            val hasMumbaiCorridors = a.roads.any {
                 it.roadCode.startsWith("WL-ROAD-") || it.roadCode.startsWith("CL-ROAD-") || it.roadCode.startsWith("HL-ROAD-")
             }
-        } else a.roads
-        val activeRoadCodes = activeRoads.map { it.roadCode }.toSet()
-        val activeProposals = if (hasMumbaiCorridors) a.proposals.filter { it.roadId in activeRoadCodes } else a.proposals
-        val activeContracts = if (hasMumbaiCorridors) a.contracts.filter { it.roadId in activeRoadCodes } else a.contracts
-        val activeContractIds = activeContracts.map { it.id }.toSet()
-        val activeContractors = if (hasMumbaiCorridors) {
-            b.contractors.filter { it.id.startsWith("WL-CONT-") }.ifEmpty { b.contractors }
-        } else b.contractors
-        val activeAmendments = if (hasMumbaiCorridors) b.amendments.filter { it.contractId in activeContractIds } else b.amendments
-        val activeProgress = if (hasMumbaiCorridors) b.progress.filter { it.roadId in activeRoadCodes } else b.progress
-        val activeAdvisories = if (hasMumbaiCorridors) c.traffic.filter { it.roadId in activeRoadCodes } else c.traffic
-        val activeCitizenReports = if (hasMumbaiCorridors) c.citizen.filter { it.roadId in activeRoadCodes } else c.citizen
-        val activeInspections = if (hasMumbaiCorridors) b.inspections.filter { it.roadId in activeRoadCodes } else b.inspections
-        val activeAlerts = if (hasMumbaiCorridors) b.alerts.filter { it.roadId in activeRoadCodes } else b.alerts
+            val activeRoads = if (hasMumbaiCorridors) {
+                a.roads.filter {
+                    it.roadCode.startsWith("WL-ROAD-") || it.roadCode.startsWith("CL-ROAD-") || it.roadCode.startsWith("HL-ROAD-")
+                }
+            } else a.roads
+            val activeRoadCodes = activeRoads.map { it.roadCode }.toSet()
+            val activeProposals = if (hasMumbaiCorridors) a.proposals.filter { it.roadId in activeRoadCodes } else a.proposals
+            val activeContracts = if (hasMumbaiCorridors) a.contracts.filter { it.roadId in activeRoadCodes } else a.contracts
+            val activeContractIds = activeContracts.map { it.id }.toSet()
+            val activeContractors = if (hasMumbaiCorridors) {
+                b.contractors.filter { it.id.startsWith("WL-CONT-") }.ifEmpty { b.contractors }
+            } else b.contractors
+            val activeAmendments = if (hasMumbaiCorridors) b.amendments.filter { it.contractId in activeContractIds } else b.amendments
+            val activeProgress = if (hasMumbaiCorridors) b.progress.filter { it.roadId in activeRoadCodes } else b.progress
+            val activeAdvisories = if (hasMumbaiCorridors) c.traffic.filter { it.roadId in activeRoadCodes } else c.traffic
+            val activeCitizenReports = if (hasMumbaiCorridors) c.citizen.filter { it.roadId in activeRoadCodes } else c.citizen
+            val activeInspections = if (hasMumbaiCorridors) b.inspections.filter { it.roadId in activeRoadCodes } else b.inspections
+            val activeAlerts = if (hasMumbaiCorridors) b.alerts.filter { it.roadId in activeRoadCodes } else b.alerts
 
-        val sortedRoads = activeRoads.sortedBy { it.roadCode }
-        val sortedProposals = activeProposals.sortedBy { it.proposalCode }
-        val conflicts = DigSafeEngines.detectConflicts(sortedRoads, sortedProposals)
-        val wardRei = DigSafeEngines.computeWardReiMetrics(sortedRoads)
-        val restorationHistory = DigSafeEngines.computeContractorRestorationHistory(activeInspections)
+            val sortedRoads = activeRoads.sortedBy { it.roadCode }
+            val sortedProposals = activeProposals.sortedBy { it.proposalCode }
+            val conflicts = DigSafeEngines.detectConflicts(sortedRoads, sortedProposals)
+            val wardRei = DigSafeEngines.computeWardReiMetrics(sortedRoads)
+            val restorationHistory = DigSafeEngines.computeContractorRestorationHistory(activeInspections)
 
-        WorkspaceState.Ready(
-            DigSafeWorkspaceData(
-                profile = a.profile ?: UserProfile(
-                    userId = currentUserId,
-                    displayName = userDisplayName.ifBlank { "DigSafe User" },
-                    activeRole = (initialRole ?: UserRole.CITIZEN).name,
-                    organisation = (initialRole ?: UserRole.CITIZEN).defaultOrganisation,
-                    demoSeeded = sortedRoads.isNotEmpty()
-                ),
-                roads = sortedRoads,
-                proposals = sortedProposals,
-                jointPlans = a.plans.sortedByDescending { it.createdAt?.seconds ?: 0L },
-                contracts = activeContracts.sortedBy { it.contractCode },
-                amendments = activeAmendments.sortedByDescending { it.versionNumber },
-                contractors = activeContractors.sortedByDescending { it.onTimeRatePct },
-                progressReports = activeProgress.sortedByDescending { it.createdAt?.seconds ?: 0L },
-                inspections = activeInspections.sortedBy { it.inspectionCode },
-                financialAlerts = activeAlerts.sortedByDescending {
-                    when (it.severity) {
-                        "HIGH" -> 3
-                        "MEDIUM" -> 2
-                        else -> 1
-                    }
-                },
-                citizenReports = activeCitizenReports.sortedByDescending { it.createdAt?.seconds ?: 0L },
-                trafficAdvisories = activeAdvisories.sortedBy { it.advisoryCode },
-                notifications = c.notifications.sortedByDescending { it.createdAt?.seconds ?: 0L },
-                auditLogs = c.logs.sortedByDescending { it.createdAt?.seconds ?: 0L },
-                conflicts = conflicts,
-                wardReiMetrics = wardRei,
-                restorationHistory = restorationHistory,
-                citizenRatings = c.ratings.sortedByDescending { it.createdAt?.seconds ?: 0L }
-            )
-        ) as WorkspaceState
-    }.flowOn(Dispatchers.Default).catch { error ->
-        val firestoreError = generateSequence(error) { it.cause }
-            .filterIsInstance<FirebaseFirestoreException>()
-            .firstOrNull()
-        if (firestoreError == null && error is CancellationException) throw error
-        val rootError = firestoreError ?: error
-        if (com.example.BuildConfig.DEBUG) {
-            Log.w(TAG, "Error observing DigSafe workspace", rootError)
+            WorkspaceState.Ready(
+                DigSafeWorkspaceData(
+                    profile = a.profile ?: UserProfile(
+                        userId = currentUserId,
+                        displayName = userDisplayName.ifBlank { "DigSafe User" },
+                        activeRole = (initialRole ?: UserRole.CITIZEN).name,
+                        organisation = (initialRole ?: UserRole.CITIZEN).defaultOrganisation,
+                        demoSeeded = sortedRoads.isNotEmpty()
+                    ),
+                    roads = sortedRoads,
+                    proposals = sortedProposals,
+                    jointPlans = a.plans.sortedByDescending { it.createdAt?.seconds ?: 0L },
+                    contracts = activeContracts.sortedBy { it.contractCode },
+                    amendments = activeAmendments.sortedByDescending { it.versionNumber },
+                    contractors = activeContractors.sortedByDescending { it.onTimeRatePct },
+                    progressReports = activeProgress.sortedByDescending { it.createdAt?.seconds ?: 0L },
+                    inspections = activeInspections.sortedBy { it.inspectionCode },
+                    financialAlerts = activeAlerts.sortedByDescending {
+                        when (it.severity) {
+                            "HIGH" -> 3
+                            "MEDIUM" -> 2
+                            else -> 1
+                        }
+                    },
+                    citizenReports = activeCitizenReports.sortedByDescending { it.createdAt?.seconds ?: 0L },
+                    trafficAdvisories = activeAdvisories.sortedBy { it.advisoryCode },
+                    notifications = c.notifications.sortedByDescending { it.createdAt?.seconds ?: 0L },
+                    auditLogs = c.logs.sortedByDescending { it.createdAt?.seconds ?: 0L },
+                    conflicts = conflicts,
+                    wardReiMetrics = wardRei,
+                    restorationHistory = restorationHistory,
+                    citizenRatings = c.ratings.sortedByDescending { it.createdAt?.seconds ?: 0L },
+                    profileLoaded = a.profile != null
+                )
+            ) as WorkspaceState
+        }.onStart {
+            emit(WorkspaceState.Loading)
+        }.flowOn(Dispatchers.Default).catch { error ->
+            val firestoreError = generateSequence(error) { it.cause }
+                .filterIsInstance<FirebaseFirestoreException>()
+                .firstOrNull()
+            if (firestoreError == null && error is CancellationException) throw error
+            if (repository.currentUid() != currentUserId) return@catch
+            val rootError = firestoreError ?: error
+            if (com.example.BuildConfig.DEBUG) {
+                Log.w(TAG, "Error observing DigSafe workspace", rootError)
+            }
+            emit(WorkspaceState.Error("Unable to connect to DigSafe database. Please check your connection and retry."))
         }
-        emit(WorkspaceState.Error("Unable to connect to DigSafe database. Please check your connection and retry."))
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000L),

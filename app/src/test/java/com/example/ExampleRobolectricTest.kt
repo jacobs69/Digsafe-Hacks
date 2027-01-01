@@ -79,4 +79,17 @@ class ExampleRobolectricTest {
             assertTrue("Expected proposals in offline demo for $role", workspace.proposals.isNotEmpty())
         }
     }
+
+    @Test
+    fun `workspace profile preserves assigned non citizen roles`() {
+        val bmc = com.example.data.UserProfile(activeRole = UserRole.MUNICIPAL_AUTHORITY.name)
+        val util = com.example.data.UserProfile(activeRole = UserRole.UTILITY_COMPANY.name)
+        val aud = com.example.data.UserProfile(activeRole = UserRole.AUDITOR.name)
+        val traf = com.example.data.UserProfile(activeRole = UserRole.TRAFFIC_AUTHORITY.name)
+        assertEquals(UserRole.MUNICIPAL_AUTHORITY, bmc.roleEnum)
+        assertEquals(UserRole.UTILITY_COMPANY, util.roleEnum)
+        assertEquals(UserRole.AUDITOR, aud.roleEnum)
+        assertEquals(UserRole.TRAFFIC_AUTHORITY, traf.roleEnum)
+        assertFalse(com.example.viewmodel.DigSafeWorkspaceData().profileLoaded)
+    }
 }

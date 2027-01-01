@@ -31,6 +31,8 @@ class DigSafeRepository(
         )
     )
 
+    fun currentUid(): String? = auth.currentUser?.uid
+
     private fun requireUserId(): String =
         auth.currentUser?.uid
             ?: throw IllegalStateException("User must be signed in with Google before accessing Firestore.")
@@ -55,7 +57,11 @@ class DigSafeRepository(
                         .firstOrNull()
                     if (firestoreError == null && error is CancellationException) throw error
                     val ex = firestoreError ?: (error as? Exception)
-                    if (ex != null && auth.currentUser?.uid == uid) {
+                    if (auth.currentUser?.uid != uid) {
+                        // Sign-out transitioned auth to null while listener was tearing down
+                        return@catch
+                    }
+                    if (ex != null) {
                         handleFirestoreError(ex, OperationType.LIST, path)
                     }
                     throw error
@@ -79,7 +85,10 @@ class DigSafeRepository(
                         .firstOrNull()
                     if (firestoreError == null && error is CancellationException) throw error
                     val ex = firestoreError ?: (error as? Exception)
-                    if (ex != null && auth.currentUser?.uid == uid) {
+                    if (auth.currentUser?.uid != uid) {
+                        return@catch
+                    }
+                    if (ex != null) {
                         handleFirestoreError(ex, OperationType.GET, path)
                     }
                     throw error
@@ -124,13 +133,13 @@ class DigSafeRepository(
                 UserRole.TRAFFIC_AUTHORITY
             )
             val existingRole = profileSnap.getString("activeRole")?.let { UserRole.safeFrom(it) }
-            val safeInitialRole = initialRole?.takeIf { it in allowedSelfRoles } ?: UserRole.CITIZEN
-            val roleToSet = existingRole ?: safeInitialRole
+            val explicitRole = initialRole?.takeIf { it in allowedSelfRoles }
+            val roleToSet = explicitRole ?: existingRole ?: UserRole.CITIZEN
             val safeName = displayName.ifBlank { "DigSafe User" }.take(100)
             val safeOrg = roleToSet.defaultOrganisation.take(120)
             val nowTs = FieldValue.serverTimestamp()
 
-            // Step 1: Assign role only once at account creation; keep activeRole immutable afterwards
+            // Step 1: Create profile on first login, or update role when user explicitly selects a domain at login
             if (!profileSnap.exists()) {
                 userDoc(uid).set(
                     mapOf(
@@ -143,13 +152,19 @@ class DigSafeRepository(
                         "updatedAt" to nowTs
                     )
                 ).await()
-            } else if (profileSnap.getBoolean("demoSeeded") != true) {
-                userDoc(uid).update(
-                    mapOf(
-                        "demoSeeded" to true,
-                        "updatedAt" to nowTs
-                    )
-                ).await()
+            } else {
+                val updates = mutableMapOf<String, Any>()
+                if (explicitRole != null && explicitRole != existingRole) {
+                    updates["activeRole"] = explicitRole.name
+                    updates["organisation"] = explicitRole.defaultOrganisation.take(120)
+                }
+                if (profileSnap.getBoolean("demoSeeded") != true) {
+                    updates["demoSeeded"] = true
+                }
+                if (updates.isNotEmpty()) {
+                    updates["updatedAt"] = nowTs
+                    userDoc(uid).update(updates).await()
+                }
             }
 
             // Step 2: Seed Batch 1 (Western Line Roads + Contractors + Proposals) only if not already seeded

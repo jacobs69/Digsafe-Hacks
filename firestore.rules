@@ -343,9 +343,7 @@ service cloud.firestore {
                        isValidUserProfile(incoming(), userId) &&
                        incoming().userId == existing().userId &&
                        incoming().createdAt == existing().createdAt &&
-                       incoming().activeRole == existing().activeRole &&
-                       incoming().organisation == existing().organisation &&
-                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'demoSeeded', 'updatedAt']);
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'activeRole', 'organisation', 'demoSeeded', 'updatedAt']);
 
       allow delete: if false;
 

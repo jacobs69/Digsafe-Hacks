@@ -169,6 +169,7 @@ private fun DigSafeRootApp(
     var isGuestMode by remember { mutableStateOf(false) }
     var offlineDemoRole by remember { mutableStateOf<UserRole?>(null) }
     var preferredLoginRole by remember { mutableStateOf<UserRole?>(null) }
+    var sessionEpoch by remember { mutableIntStateOf(0) }
 
     val currentUser = authUser
     when {
@@ -177,11 +178,12 @@ private fun DigSafeRootApp(
                 isGuestMode = false
                 offlineDemoRole = null
             }
-            key(currentUser.uid) {
+            val sessionKey = "${currentUser.uid}_$sessionEpoch"
+            key(sessionKey) {
                 val context = LocalContext.current
                 val appContext = context.applicationContext
                 val viewModel: DigSafeViewModel = viewModel(
-                    key = currentUser.uid,
+                    key = sessionKey,
                     factory = viewModelFactory {
                         initializer {
                             val dbId = appContext.getString(R.string.firestore_database_id)
@@ -203,7 +205,11 @@ private fun DigSafeRootApp(
                     prefs = prefs,
                     themeMode = themeMode,
                     language = language,
-                    onSignedOut = { preferredLoginRole = null }
+                    requestedRole = preferredLoginRole,
+                    onSignedOut = {
+                        preferredLoginRole = null
+                        sessionEpoch += 1
+                    }
                 )
             }
         }
@@ -243,8 +249,14 @@ private fun DigSafeRootApp(
         else -> {
             AuthScreen(
                 currentLanguage = language,
-                onAuthSuccess = { chosenRole ->
+                onBeforeGoogleSignIn = { chosenRole ->
                     preferredLoginRole = chosenRole
+                    sessionEpoch += 1
+                },
+                onAuthSuccess = { chosenRole ->
+                    if (chosenRole != null) {
+                        preferredLoginRole = chosenRole
+                    }
                     isGuestMode = false
                     offlineDemoRole = null
                 },
@@ -588,6 +600,7 @@ private fun DigSafeAuthenticatedShell(
     prefs: AppPreferences,
     themeMode: ThemeMode,
     language: AppLanguage,
+    requestedRole: UserRole? = null,
     onSignedOut: () -> Unit = {}
 ) {
     val s = LocalAppStrings.current
@@ -608,7 +621,9 @@ private fun DigSafeAuthenticatedShell(
     val restorationVisionState by viewModel.restorationVisionState.collectAsStateWithLifecycle()
 
     val readyData = (workspaceState as? WorkspaceState.Ready)?.data
-    val activeRole = readyData?.activeRole ?: UserRole.CITIZEN
+    val reqRole = requestedRole
+    val isSwitchingRole = seedingInProgress && reqRole != null && readyData?.activeRole != reqRole
+    val activeRole = if (isSwitchingRole) reqRole else (readyData?.activeRole ?: reqRole ?: UserRole.CITIZEN)
     val isCitizen = activeRole == UserRole.CITIZEN
     val roleTabs = remember(activeRole, s) { tabsForRole(activeRole, s) }
     val roleHome = remember(activeRole) { homeRouteForRole(activeRole) }
@@ -620,7 +635,7 @@ private fun DigSafeAuthenticatedShell(
     var showNotificationsSheet by remember { mutableStateOf(false) }
     var focusedRoadRequest by remember { mutableStateOf<RoadSegment?>(null) }
 
-    // Switch straight to each role's own home dashboard when role changes
+    // Switch straight to each role's own home dashboard when role resolves
     LaunchedEffect(activeRole) {
         currentRoute = homeRouteForRole(activeRole)
     }
@@ -762,10 +777,13 @@ private fun DigSafeAuthenticatedShell(
                         is WorkspaceState.Loading -> LoadingWorkspaceView(seedingInProgress)
                         is WorkspaceState.Error -> ErrorWorkspaceView(
                             message = state.message,
-                            onSignOut = { signOutUser(credentialManager, scope) }
+                            onRetry = { viewModel.retrySync() },
+                            onSignOut = {
+                                signOutUser(credentialManager, scope, onSignOutComplete = onSignedOut)
+                            }
                         )
                         is WorkspaceState.Ready -> {
-                            if (seedingInProgress && state.data.roads.isEmpty()) {
+                            if (seedingInProgress && (state.data.roads.isEmpty() || !state.data.profileLoaded || (requestedRole != null && state.data.activeRole != requestedRole))) {
                                 LoadingWorkspaceView(seedingInProgress = true)
                             } else {
                                 when (currentRoute) {
@@ -1548,6 +1566,7 @@ private fun LoadingWorkspaceView(seedingInProgress: Boolean) {
 @Composable
 private fun ErrorWorkspaceView(
     message: String,
+    onRetry: () -> Unit,
     onSignOut: () -> Unit
 ) {
     Box(
@@ -1571,7 +1590,29 @@ private fun ErrorWorkspaceView(
                 Spacer(Modifier.height(6.dp))
                 Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(14.dp))
-                OutlinedButton(onClick = onSignOut) { Text("Sign Out & Retry") }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Button(
+                        onClick = onRetry,
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .testTag("sync_retry_button")
+                    ) {
+                        Text("Retry Sync")
+                    }
+                    OutlinedButton(
+                        onClick = onSignOut,
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .testTag("sync_signout_button")
+                    ) {
+                        Text("Sign Out")
+                    }
+                }
             }
         }
     }
